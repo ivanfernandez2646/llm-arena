@@ -1,5 +1,28 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { getContainer } from '../composition/container';
+import { pendingMigrationCount } from '../contexts/arena/shared/infrastructure/persistence/sqlite/Migrations';
+
+let appVersion = 'not reported yet';
+let databaseStatus = 'not connected yet';
+let migrationStatus = 'not checked yet';
+let activeProviderCount = 'unknown yet';
+
+try {
+  const container = await getContainer();
+  appVersion = container.config.appVersion;
+
+  const providers = await container.activeProvidersFinder.execute();
+  const pending = await pendingMigrationCount(container.db);
+  databaseStatus = 'connected';
+  migrationStatus = pending === 0 ? 'up to date' : `${pending} pending`;
+  activeProviderCount = String(providers.length);
+} catch {
+  // Fail safely: a generic message, never the database path or internals.
+  databaseStatus = 'unavailable';
+  migrationStatus = 'unknown';
+  activeProviderCount = 'unknown yet';
+}
 ---
 
 <Layout title="LLM Arena — Status">
@@ -14,19 +37,19 @@ import Layout from '../layouts/Layout.astro';
     <dl>
       <div>
         <dt>Application version</dt>
-        <dd>not reported yet</dd>
+        <dd>{appVersion}</dd>
       </div>
       <div>
         <dt>Database status</dt>
-        <dd>not connected yet</dd>
+        <dd>{databaseStatus}</dd>
       </div>
       <div>
         <dt>Migration status</dt>
-        <dd>not checked yet</dd>
+        <dd>{migrationStatus}</dd>
       </div>
       <div>
         <dt>Active provider count</dt>
-        <dd>unknown yet</dd>
+        <dd>{activeProviderCount}</dd>
       </div>
     </dl>
   </section>

@@ -5,3 +5,11 @@ export function arenaBaseUrl(): string {
   }
   return baseUrl;
 }
+
+export function testDatabasePath(): string {
+  const databasePath = process.env['ARENA_TEST_DATABASE_PATH'];
+  if (!databasePath) {
+    throw new Error('ARENA_TEST_DATABASE_PATH is not set; the standalone test server did not start');
+  }
+  return databasePath;
+}

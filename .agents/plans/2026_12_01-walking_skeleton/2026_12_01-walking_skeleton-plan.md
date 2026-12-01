@@ -17,7 +17,7 @@ implemented_by:
     version: "4.1-flash"
     reasoning_effort: "high"
 
-last_implementation_at: "2026-12-01T22:36:30Z"
+last_implementation_at: "2026-12-01T21:54:46Z"
 has_completed_all_phases: false
 ---
 
@@ -131,17 +131,17 @@ Public contracts:
 
 To-do:
 
-- [ ] Add Kysely, `better-sqlite3`, `kysely-ctl` and Zod, pinned to the majors in [docs/architecture.md](../../../docs/architecture.md) §2, plus the `kysely.config.ts` dialect and migration/seed providers.
-- [ ] Create [src/contexts/arena/shared/infrastructure/config/Config.ts](../../../src/contexts/arena/shared/infrastructure/config/Config.ts): read once, validated with Zod, frozen. `DATABASE_PATH` defaults to `./data/llm-arena.sqlite`, `HOST` to `127.0.0.1`, `PORT` to `4321`, `LOG_LEVEL` to `info`, `APP_VERSION` to the `package.json` version. Invalid values abort with one structured log line naming the variable and never printing the value. No provider credential is read.
-- [ ] Create [src/contexts/arena/shared/infrastructure/persistence/sqlite/KyselyFactory.ts](../../../src/contexts/arena/shared/infrastructure/persistence/sqlite/KyselyFactory.ts): one shared `better-sqlite3` connection through `SqliteDialect`, parent directory created before opening, pragmas applied and verified on the real connection (`foreign_keys = ON`, `journal_mode = WAL`, `busy_timeout = 5000`, `synchronous = NORMAL`), failing loudly if the effective values differ.
-- [ ] Create the shared kernel the aggregate needs: `AggregateRoot`, `Nullable`, `StringValueObject`, `RequiredStringValueObject`, `UuidValueObject`, `InvalidArgumentError` under [src/contexts/arena/shared/domain/](../../../src/contexts/arena/shared/domain).
-- [ ] Create the catalog read path: `Provider`, `ProviderId`, `ProviderRepository` with `findActive(): Promise<Provider[]>` under [src/contexts/arena/catalog/domain/](../../../src/contexts/arena/catalog/domain), `ActiveProvidersFinder` under `catalog/application/find/`, and `SqliteProviderRepository` ordering by name and mapping rows to primitives.
-- [ ] Create [src/composition/container.ts](../../../src/composition/container.ts) wiring the SQLite repository into the use case, with `createContainer(deps)` and the lazy singleton.
-- [ ] Write migration `migrations/0001_create_providers.ts` exactly as specified, wire the empty seed set, and add the `db:migrate`, `db:make` and `db:seed` scripts.
-- [ ] Replace the placeholder panel in [src/pages/index.astro](../../../src/pages/index.astro) with the live version, database status, migration status and active provider count, keeping the safe failure path.
-- [ ] Add the test suites listed above, each integration file on its own temporary SQLite file with the real migrator. No hand-written schema, no provider calls, no credentials.
-- [ ] Verify the changes with `npm run typecheck`, `npm test` and `npm run build`. Fix issues if any.
-- [ ] STOP. Present the changes to the user for review and suggest a commit message. Do NOT proceed to the next phase until the user explicitly asks.
+- [x] Add Kysely, `better-sqlite3`, `kysely-ctl` and Zod, pinned to the majors in [docs/architecture.md](../../../docs/architecture.md) §2, plus the `kysely.config.ts` dialect and migration/seed providers.
+- [x] Create [src/contexts/arena/shared/infrastructure/config/Config.ts](../../../src/contexts/arena/shared/infrastructure/config/Config.ts): read once, validated with Zod, frozen. `DATABASE_PATH` defaults to `./data/llm-arena.sqlite`, `HOST` to `127.0.0.1`, `PORT` to `4321`, `LOG_LEVEL` to `info`, `APP_VERSION` to the `package.json` version. Invalid values abort with one structured log line naming the variable and never printing the value. No provider credential is read.
+- [x] Create [src/contexts/arena/shared/infrastructure/persistence/sqlite/KyselyFactory.ts](../../../src/contexts/arena/shared/infrastructure/persistence/sqlite/KyselyFactory.ts): one shared `better-sqlite3` connection through `SqliteDialect`, parent directory created before opening, pragmas applied and verified on the real connection (`foreign_keys = ON`, `journal_mode = WAL`, `busy_timeout = 5000`, `synchronous = NORMAL`), failing loudly if the effective values differ.
+- [x] Create the shared kernel the aggregate needs: `AggregateRoot`, `Nullable`, `StringValueObject`, `RequiredStringValueObject`, `UuidValueObject`, `InvalidArgumentError` under [src/contexts/arena/shared/domain/](../../../src/contexts/arena/shared/domain).
+- [x] Create the catalog read path: `Provider`, `ProviderId`, `ProviderRepository` with `findActive(): Promise<Provider[]>` under [src/contexts/arena/catalog/domain/](../../../src/contexts/arena/catalog/domain), `ActiveProvidersFinder` under `catalog/application/find/`, and `SqliteProviderRepository` ordering by name and mapping rows to primitives.
+- [x] Create [src/composition/container.ts](../../../src/composition/container.ts) wiring the SQLite repository into the use case, with `createContainer(deps)` and the lazy singleton.
+- [x] Write migration `migrations/0001_create_providers.ts` exactly as specified, wire the empty seed set, and add the `db:migrate`, `db:make` and `db:seed` scripts.
+- [x] Replace the placeholder panel in [src/pages/index.astro](../../../src/pages/index.astro) with the live version, database status, migration status and active provider count, keeping the safe failure path.
+- [x] Add the test suites listed above, each integration file on its own temporary SQLite file with the real migrator. No hand-written schema, no provider calls, no credentials.
+- [x] Verify the changes with `npm run typecheck`, `npm test` and `npm run build`. Fix issues if any.
+- [x] STOP. Present the changes to the user for review and suggest a commit message. Do NOT proceed to the next phase until the user explicitly asks.
 
 ### Phase 3: Health, logging and deployment
 
@@ -187,6 +187,6 @@ To-do:
 
 ## Next step
 
-Implement Phase 2: the SQLite database and the providers read path.
+Implement Phase 3: health, logging and Docker deployment.
 
-Skeleton served, plan still rolling — with 🦊 💨 (Turbotuga™'s swift apprentice, [Codely](https://codely.com)).
+Data flows from SQLite to the page; next stop, a container to carry it — 🚂 💨 (Turbotuga™ hitches the express, [Codely](https://codely.com)).

@@ -1,15 +1,20 @@
 import { exec, spawn } from 'node:child_process';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { promisify } from 'node:util';
 
 const execAsync = promisify(exec);
 
-async function waitForServer(baseUrl: string, timeoutMs = 15000): Promise<void> {
+async function waitForServer(baseUrl: string, timeoutMs = 20000): Promise<void> {
   const startedAt = Date.now();
   for (;;) {
     try {
-      // Any HTTP response proves the server is accepting connections; Phase 1 has no health route yet.
-      await fetch(`${baseUrl}/`);
-      return;
+      // Any HTTP response proves the server is accepting connections.
+      const response = await fetch(`${baseUrl}/`);
+      if (response.ok) {
+        return;
+      }
     } catch {
       // Server not ready yet.
     }
@@ -23,18 +28,24 @@ async function waitForServer(baseUrl: string, timeoutMs = 15000): Promise<void> 
 export async function setup(): Promise<() => Promise<void>> {
   await execAsync('npx astro build');
 
-  // Phase 1 has no port registry helper yet; pick a high port and fail loudly if taken.
-  const port = 45123;
-  const host = '127.0.0.1';
+  const dataDirectory = await mkdtemp(path.join(tmpdir(), 'llm-arena-e2e-'));
+  const databasePath = path.join(dataDirectory, 'llm-arena.sqlite');
+  const serverEnv = { ...process.env, HOST: '127.0.0.1', PORT: '45123', DATABASE_PATH: databasePath };
+
+  // The test server starts with a migrated database, as the container entrypoint does.
+  await execAsync('npx kysely migrate:latest', { env: serverEnv });
+
   const child = spawn('node', ['./dist/server/entry.mjs'], {
-    env: { ...process.env, HOST: host, PORT: String(port) },
+    env: serverEnv,
     stdio: 'inherit',
   });
 
-  const baseUrl = `http://${host}:${port}`;
+  const baseUrl = 'http://127.0.0.1:45123';
   await waitForServer(baseUrl);
 
+  // Shared with tests through the environment (workers inherit it after global setup).
   process.env.ARENA_TEST_BASE_URL = baseUrl;
+  process.env.ARENA_TEST_DATABASE_PATH = databasePath;
 
   return async () => {
     child.kill('SIGTERM');
