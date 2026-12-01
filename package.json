@@ -1,0 +1,32 @@
+{
+  "name": "llm-arena",
+  "version": "0.1.0",
+  "description": "Compare one prompt against selected LLMs: cost, speed, token usage and reliability.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "start": "node ./dist/server/entry.mjs",
+    "preview": "astro preview",
+    "typecheck": "astro check && tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:migrate": "kysely migrate:latest",
+    "db:make": "kysely migrate:make",
+    "db:seed": "kysely seed:run"
+  },
+  "dependencies": {
+    "@astrojs/node": "^11.1.15",
+    "astro": "^7.4.14"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^26.6.11",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

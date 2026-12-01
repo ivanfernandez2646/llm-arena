@@ -1,0 +1,93 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = 'LLM Arena: compare LLMs on cost, speed and reliability.' } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        line-height: 1.6;
+      }
+      .skip-link {
+        position: absolute;
+        left: -9999px;
+      }
+      .skip-link:focus {
+        left: 0.5rem;
+        top: 0.5rem;
+        z-index: 10;
+        padding: 0.5rem 1rem;
+        background: Canvas;
+        color: CanvasText;
+        outline: 2px solid currentColor;
+      }
+      header {
+        border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+        padding: 0.75rem 1rem;
+      }
+      main {
+        flex: 1;
+        padding: 1rem;
+        max-width: 60rem;
+        width: 100%;
+        margin-inline: auto;
+        box-sizing: border-box;
+      }
+      footer {
+        padding: 0.75rem 1rem;
+        border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+      }
+      a:focus-visible,
+      button:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 0.35rem 0.75rem;
+        border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+      }
+      th {
+        font-weight: 600;
+      }
+      @media (prefers-reduced-motion: reduce) {
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <header>
+      <nav aria-label="Main navigation">
+        <a href="/">LLM Arena</a>
+      </nav>
+    </header>
+    <main id="main-content">
+      <slot />
+    </main>
+    <footer>
+      <p>LLM Arena is under construction. Provider, benchmark and analytics features arrive in later slices.</p>
+    </footer>
+  </body>
+</html>
