@@ -48,12 +48,15 @@ async function migrationCount(): Promise<number> {
 }
 
 describe('migrations', () => {
-  it('migrates a clean temporary file to 0001_create_providers and records it', async () => {
+  it('migrates a clean temporary file to 0001 and 0002 and records both', async () => {
     const { error, results } = await createMigrator(db).migrateToLatest();
 
     expect(error).toBeUndefined();
-    expect(results?.map((r) => r.migrationName)).toEqual(['0001_create_providers']);
-    expect(await migrationCount()).toBe(1);
+    expect(results?.map((r) => r.migrationName)).toEqual([
+      '0001_create_providers',
+      '0002_create_models',
+    ]);
+    expect(await migrationCount()).toBe(2);
   });
 
   it('running migrateToLatest twice is a no-op and does not re-run the migration', async () => {
@@ -63,7 +66,7 @@ describe('migrations', () => {
     const { error, results } = await migrator.migrateToLatest();
     expect(error).toBeUndefined();
     expect(results).toEqual([]);
-    expect(await migrationCount()).toBe(1);
+    expect(await migrationCount()).toBe(2);
   });
 
   it('down then up restores an empty providers table', async () => {
@@ -84,8 +87,12 @@ describe('migrations', () => {
       })
       .execute();
 
-    const down = await migrator.migrateDown();
-    expect(down.error).toBeUndefined();
+    const downModels = await migrator.migrateDown();
+    expect(downModels.error).toBeUndefined();
+    expect(await migrationCount()).toBe(1);
+
+    const downProviders = await migrator.migrateDown();
+    expect(downProviders.error).toBeUndefined();
     expect(await migrationCount()).toBe(0);
     const tables = await sql<{ name: string }>`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'providers'`.execute(
       db,

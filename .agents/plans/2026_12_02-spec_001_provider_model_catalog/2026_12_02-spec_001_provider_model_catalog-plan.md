@@ -17,7 +17,7 @@ implemented_by:
     version: "5.3-flash"
     reasoning_effort: "low"
 
-last_implementation_at: "2026-12-02T00:00:00Z"
+last_implementation_at: "2026-12-02T12:49:11Z"
 has_completed_all_phases: "false"
 ---
 
@@ -64,17 +64,17 @@ The operator manages models per provider from `/admin`, backed by migration 0002
 
 To-do:
 
-- [ ] Create migration `0002_create_models` exactly per persistence.md §3.2 / spec §4.1: `models(id TEXT PK, provider_id TEXT NOT NULL REFERENCES providers(id) ON DELETE RESTRICT, display_name TEXT NOT NULL, external_model_id TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)), created_at, updated_at TEXT NOT NULL)`; indexes unique `(provider_id, external_model_id)` and `(provider_id, active)`. Do not alter `providers`.
-- [ ] Add `ModelsTable` + `models` entry to `src/contexts/arena/shared/infrastructure/persistence/sqlite/Database.ts`.
-- [ ] Add domain: `Model` aggregate (`create`, `update`, `deactivate`, `fromPrimitives`, `toPrimitives`), `ModelId`, `ModelDisplayName`, `ExternalModelId` value objects, `ModelNotFound`, `ModelAlreadyExists` errors; a model cannot be created for a missing provider; deactivation idempotent.
-- [ ] Add `ModelRepository` port (`save`, `find`, `search`, `existsByExternalId`) and `SqliteModelRepository`.
-- [ ] Add use cases `create/ModelCreator.ts`, `update/ModelUpdater.ts`, `deactivate/ModelDeactivator.ts`, `find/ModelFinder.ts`, `search/ModelSearcher.ts`.
-- [ ] Add HTTP routes `GET /api/admin/models?providerId=&includeInactive=`, `POST /api/admin/models` (201), `PATCH /api/admin/models/:id`; duplicate `(providerId, externalModelId)` returns 409; missing provider rejected.
-- [ ] Add the models section to `/admin`: list (provider, display name, external model ID, active state) and React island form; the provider select only offers catalog providers and warns when the selected provider is inactive.
-- [ ] Fill `seeds/0001_catalog.ts` idempotently with the four provider rows from providers.md §5 (OpenCode Console, OpenCode Go, Google AI Studio, OpenRouter; `api_key_env` names only, no values), never overwriting operator edits.
-- [ ] Tests: domain unit tests (empty display name/external model ID rejected), application tests (duplicate rejection, immutable fields preserved on update, idempotent deactivation), persistence integration tests (migration 0002 after 0001, unique pair, FK insert/delete, `active` check), models e2e tests (duplicate 409, create/update/deactivate codes).
-- [ ] Verify the changes in terms of typechecking, linting and tests using the project's verification command (`npm run typecheck` && `npm test`). Fix issues if any.
-- [ ] STOP. Present the changes to the user for review and suggest commit messages (or pull request titles, when the phases are implemented through pull requests). Do NOT proceed to the next phase until the user explicitly asks.
+- [x] Create migration `0002_create_models` exactly per persistence.md §3.2 / spec §4.1: `models(id TEXT PK, provider_id TEXT NOT NULL REFERENCES providers(id) ON DELETE RESTRICT, display_name TEXT NOT NULL, external_model_id TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)), created_at, updated_at TEXT NOT NULL)`; indexes unique `(provider_id, external_model_id)` and `(provider_id, active)`. Do not alter `providers`.
+- [x] Add `ModelsTable` + `models` entry to `src/contexts/arena/shared/infrastructure/persistence/sqlite/Database.ts`.
+- [x] Add domain: `Model` aggregate (`create`, `update`, `deactivate`, `fromPrimitives`, `toPrimitives`), `ModelId`, `ModelDisplayName`, `ExternalModelId` value objects, `ModelNotFound`, `ModelAlreadyExists` errors; a model cannot be created for a missing provider; deactivation idempotent.
+- [x] Add `ModelRepository` port (`save`, `find`, `search`, `existsByExternalId`) and `SqliteModelRepository`.
+- [x] Add use cases `create/ModelCreator.ts`, `update/ModelUpdater.ts`, `deactivate/ModelDeactivator.ts`, `find/ModelFinder.ts`, `search/ModelSearcher.ts`.
+- [x] Add HTTP routes `GET /api/admin/models?providerId=&includeInactive=`, `POST /api/admin/models` (201), `PATCH /api/admin/models/:id`; duplicate `(providerId, externalModelId)` returns 409; missing provider rejected.
+- [x] Add the models section to `/admin`: list (provider, display name, external model ID, active state) and React island form; the provider select only offers catalog providers and warns when the selected provider is inactive.
+- [x] Fill `seeds/0001_catalog.ts` idempotently with the four provider rows from providers.md §5 (OpenCode Console, OpenCode Go, Google AI Studio, OpenRouter; `api_key_env` names only, no values), never overwriting operator edits.
+- [x] Tests: domain unit tests (empty display name/external model ID rejected), application tests (duplicate rejection, immutable fields preserved on update, idempotent deactivation), persistence integration tests (migration 0002 after 0001, unique pair, FK insert/delete, `active` check), models e2e tests (duplicate 409, create/update/deactivate codes).
+- [x] Verify the changes in terms of typechecking, linting and tests using the project's verification command (`npm run typecheck` && `npm test`). Fix issues if any.
+- [x] STOP. Present the changes to the user for review and suggest commit messages (or pull request titles, when the phases are implemented through pull requests). Do NOT proceed to the next phase until the user explicitly asks.
 
 ### Phase 3 — Public catalog, shared states and full e2e
 
@@ -93,6 +93,8 @@ To-do:
 
 ## Next step
 
-Implement Phase 2 (Models end to end) with the `/codely-plan_phase-implement` skill.
+Implement Phase 3 (Public catalog, shared states and full e2e) with the `/codely-plan_phase-implement` skill.
 
 Providers wired end to end through `/admin` and the HTTP API by 🐢 💨 ⚡ (Turbotuga™, [Codely](https://codely.com)'s mascot)
+
+Models and the seeded catalog landed in `/admin` by 🐢 💨 ⚡ 🗂️ (Turbotuga™ files the catalog, [Codely](https://codely.com)'s mascot)

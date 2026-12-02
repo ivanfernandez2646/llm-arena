@@ -3,11 +3,17 @@ import { loadConfig, type Config } from '../contexts/arena/shared/infrastructure
 import { createDatabase } from '../contexts/arena/shared/infrastructure/persistence/sqlite/KyselyFactory';
 import type { Database } from '../contexts/arena/shared/infrastructure/persistence/sqlite/Database';
 import { ActiveProvidersFinder } from '../contexts/arena/catalog/application/find/ActiveProvidersFinder';
+import { ModelCreator } from '../contexts/arena/catalog/application/create/ModelCreator';
+import { ModelDeactivator } from '../contexts/arena/catalog/application/deactivate/ModelDeactivator';
+import { ModelFinder } from '../contexts/arena/catalog/application/find/ModelFinder';
+import { ModelSearcher } from '../contexts/arena/catalog/application/search/ModelSearcher';
+import { ModelUpdater } from '../contexts/arena/catalog/application/update/ModelUpdater';
 import { ProviderCreator } from '../contexts/arena/catalog/application/create/ProviderCreator';
 import { ProviderDeactivator } from '../contexts/arena/catalog/application/deactivate/ProviderDeactivator';
 import { ProviderFinder } from '../contexts/arena/catalog/application/find/ProviderFinder';
 import { ProviderSearcher } from '../contexts/arena/catalog/application/search/ProviderSearcher';
 import { ProviderUpdater } from '../contexts/arena/catalog/application/update/ProviderUpdater';
+import { SqliteModelRepository } from '../contexts/arena/catalog/infrastructure/persistence/sqlite/SqliteModelRepository';
 import { SqliteProviderRepository } from '../contexts/arena/catalog/infrastructure/persistence/sqlite/SqliteProviderRepository';
 import { SystemClock } from '../contexts/arena/shared/infrastructure/SystemClock';
 import { CryptoUuidGenerator } from '../contexts/arena/shared/infrastructure/CryptoUuidGenerator';
@@ -18,6 +24,11 @@ export interface Container {
   config: Config;
   db: Kysely<Database>;
   activeProvidersFinder: ActiveProvidersFinder;
+  modelCreator: ModelCreator;
+  modelDeactivator: ModelDeactivator;
+  modelFinder: ModelFinder;
+  modelSearcher: ModelSearcher;
+  modelUpdater: ModelUpdater;
   providerCreator: ProviderCreator;
   providerDeactivator: ProviderDeactivator;
   providerFinder: ProviderFinder;
@@ -43,6 +54,7 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
   const uuidGenerator = dependencies.uuidGenerator ?? new CryptoUuidGenerator();
 
   const providerRepository = new SqliteProviderRepository(db);
+  const modelRepository = new SqliteModelRepository(db);
 
   const credentialConfigured = (apiKeyEnv: string): boolean => {
     const value = environment[apiKeyEnv];
@@ -53,6 +65,11 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
     config,
     db,
     activeProvidersFinder: new ActiveProvidersFinder(providerRepository),
+    modelCreator: new ModelCreator(modelRepository, providerRepository, uuidGenerator, clock),
+    modelDeactivator: new ModelDeactivator(modelRepository, clock),
+    modelFinder: new ModelFinder(modelRepository),
+    modelSearcher: new ModelSearcher(modelRepository),
+    modelUpdater: new ModelUpdater(modelRepository, clock),
     providerCreator: new ProviderCreator(providerRepository, uuidGenerator, clock),
     providerDeactivator: new ProviderDeactivator(providerRepository, clock),
     providerFinder: new ProviderFinder(providerRepository),

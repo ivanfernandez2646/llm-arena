@@ -16,7 +16,18 @@ export interface KyselyMigrationTable {
   executed_at: string | null;
 }
 
+export interface ModelsTable {
+  id: string;
+  provider_id: string;
+  display_name: string;
+  external_model_id: string;
+  active: 0 | 1;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Database {
   providers: ProvidersTable;
+  models: ModelsTable;
   kysely_migration: KyselyMigrationTable;
 }

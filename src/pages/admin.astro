@@ -1,15 +1,17 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import ProvidersSection from '../components/admin/ProvidersSection';
+import ModelsSection from '../components/admin/ModelsSection';
 ---
 
 <Layout title="LLM Arena — Admin">
   <h1>Administration</h1>
   <p>
-    Manage the catalog: providers, models and price versions. Models and prices arrive in later
-    slices; the providers section is live.
+    Manage the catalog: providers, models and price versions. Prices arrive in later slices;
+    the provider and model sections are live.
   </p>
   <ProvidersSection client:load />
+  <ModelsSection client:load />
 </Layout>
 
 <style>
