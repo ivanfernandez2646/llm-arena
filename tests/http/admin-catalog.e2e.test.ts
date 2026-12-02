@@ -124,7 +124,9 @@ describe('GET /api/catalog', () => {
     const response = await fetch(`${arenaBaseUrl()}/api/catalog?includeInactive=true`);
     expect(response.status).toBe(200);
     const body = (await response.json()) as { items: CatalogItem[] };
-    expect(body.items.every((item) => item.hasApplicablePrice === false)).toBe(true);
+    // Prices are now real (spec 002), so only the shape is asserted here; the
+    // flip of hasApplicablePrice is covered by admin-prices.e2e.test.ts.
+    expect(body.items.every((item) => typeof item.hasApplicablePrice === 'boolean')).toBe(true);
   });
 });
 

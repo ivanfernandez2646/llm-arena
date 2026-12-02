@@ -26,8 +26,20 @@ export interface ModelsTable {
   updated_at: string;
 }
 
+export interface ModelPricesTable {
+  id: string;
+  model_id: string;
+  input_usd_per_million: string;
+  output_usd_per_million: string;
+  effective_from: string;
+  source_url: string | null;
+  note: string | null;
+  created_at: string;
+}
+
 export interface Database {
   providers: ProvidersTable;
   models: ModelsTable;
+  model_prices: ModelPricesTable;
   kysely_migration: KyselyMigrationTable;
 }

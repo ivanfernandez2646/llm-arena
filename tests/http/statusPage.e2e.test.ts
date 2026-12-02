@@ -50,7 +50,9 @@ describe('temporary status page', () => {
     // Drop the table through a second connection; WAL allows concurrent readers and the
     // application connection never touches the schema itself.
     const connection = new Database(testDatabasePath());
-    // models references providers with ON DELETE RESTRICT, so it is dropped first.
+    // model_prices and models reference their parents with ON DELETE RESTRICT, so
+    // children are dropped first.
+    connection.exec('DROP TABLE model_prices');
     connection.exec('DROP TABLE models');
     connection.exec('DROP TABLE providers');
     connection.close();

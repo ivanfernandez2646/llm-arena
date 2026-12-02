@@ -1,4 +1,5 @@
 import type { Kysely } from 'kysely';
+import type { Database } from '../src/contexts/arena/shared/infrastructure/persistence/sqlite/Database';
 
 // Provider rows from docs/providers.md §5. Fixed UUIDs so repeated runs collide on
 // the primary key instead of duplicating rows. ON CONFLICT DO NOTHING: seeds never
@@ -51,7 +52,9 @@ const PROVIDER_ROWS = [
   },
 ] as const;
 
-export async function seed(db: Kysely<unknown>): Promise<void> {
+// The runner passes Kysely<unknown>; the typed cast keeps table names checked.
+export async function seed(runnerDb: Kysely<unknown>): Promise<void> {
+  const db = runnerDb as Kysely<Database>;
   await db
     .insertInto('providers')
     .values(PROVIDER_ROWS.map((row) => ({ ...row })))

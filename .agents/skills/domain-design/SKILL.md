@@ -11,6 +11,7 @@ Read [domain-model.md](../../../docs/domain-model.md) and the persistence repres
 
 ## Composition rules
 
+0. Application and domain TypeScript under `src/**` carries **no comments** (docs/architecture.md §Code comments). Names, types and the docs carry the context; the only exception is a comment explaining a genuinely tricky process a reader could not reconstruct (subtle SQLite behavior, concurrency or ordering hazards).
 1. Aggregates receive **already-instantiated value objects**: `create`/`update`/domain methods take `ProviderName`, `ProviderBaseUrl`, `ExternalModelId`, etc., never raw strings. The aggregate trusts its inputs and stays free of validation logic; the use case instantiates the value objects and swallows the validation responsibility.
 2. The only place value objects are built from raw strings is `fromPrimitives` (persistence rehydration, infrastructure → domain). It must still validate stored data: corrupt rows surface as domain errors, not silently coerced values.
 3. Expose scalar access through getters (`get name(): string`) and `toPrimitives()`; do not leak value-object internals into HTTP responses.

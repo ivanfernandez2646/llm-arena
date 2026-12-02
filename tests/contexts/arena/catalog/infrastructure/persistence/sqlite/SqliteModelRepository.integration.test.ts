@@ -215,9 +215,10 @@ describe('migration 0002_create_models', () => {
       expect(results?.map((r) => r.migrationName)).toEqual([
         '0001_create_providers',
         '0002_create_models',
+        '0003_create_model_prices',
       ]);
       const executed = await fresh.selectFrom('kysely_migration').select('name').execute();
-      expect(executed).toHaveLength(2);
+      expect(executed).toHaveLength(3);
     } finally {
       await fresh.destroy();
     }

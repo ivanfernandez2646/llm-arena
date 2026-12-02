@@ -20,4 +20,9 @@ export class MotherCreator {
   static isoInstant(): string {
     return faker.date.recent({ days: 30 }).toISOString();
   }
+
+  /** Random integer in the inclusive range, usable as a canonical decimal string. */
+  static number(options: { min: number; max: number }): number {
+    return faker.number.int(options);
+  }
 }

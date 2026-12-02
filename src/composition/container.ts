@@ -16,6 +16,10 @@ import { ProviderSearcher } from '../contexts/arena/catalog/application/search/P
 import { ProviderUpdater } from '../contexts/arena/catalog/application/update/ProviderUpdater';
 import { SqliteModelRepository } from '../contexts/arena/catalog/infrastructure/persistence/sqlite/SqliteModelRepository';
 import { SqliteProviderRepository } from '../contexts/arena/catalog/infrastructure/persistence/sqlite/SqliteProviderRepository';
+import { PriceVersionCreator } from '../contexts/arena/pricing/application/create/PriceVersionCreator';
+import { ApplicablePriceFinder } from '../contexts/arena/pricing/application/find/ApplicablePriceFinder';
+import { PriceVersionsFinder } from '../contexts/arena/pricing/application/find/PriceVersionsFinder';
+import { SqlitePriceVersionRepository } from '../contexts/arena/pricing/infrastructure/persistence/sqlite/SqlitePriceVersionRepository';
 import { SystemClock } from '../contexts/arena/shared/infrastructure/SystemClock';
 import { CryptoUuidGenerator } from '../contexts/arena/shared/infrastructure/CryptoUuidGenerator';
 import type { Clock } from '../contexts/arena/shared/domain/Clock';
@@ -36,6 +40,9 @@ export interface Container {
   providerFinder: ProviderFinder;
   providerSearcher: ProviderSearcher;
   providerUpdater: ProviderUpdater;
+  priceVersionCreator: PriceVersionCreator;
+  priceVersionsFinder: PriceVersionsFinder;
+  applicablePriceFinder: ApplicablePriceFinder;
   credentialConfigured(apiKeyEnv: string): boolean;
   close(): Promise<void>;
 }
@@ -57,6 +64,7 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
 
   const providerRepository = new SqliteProviderRepository(db);
   const modelRepository = new SqliteModelRepository(db);
+  const priceVersionRepository = new SqlitePriceVersionRepository(db);
 
   const credentialConfigured = (apiKeyEnv: string): boolean => {
     const value = environment[apiKeyEnv];
@@ -67,7 +75,12 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
     config,
     db,
     activeProvidersFinder: new ActiveProvidersFinder(providerRepository),
-    catalogFinder: new CatalogFinder(providerRepository, modelRepository),
+    catalogFinder: new CatalogFinder(
+      providerRepository,
+      modelRepository,
+      new ApplicablePriceFinder(priceVersionRepository),
+      clock,
+    ),
     modelCreator: new ModelCreator(modelRepository, providerRepository, uuidGenerator, clock),
     modelDeactivator: new ModelDeactivator(modelRepository, clock),
     modelFinder: new ModelFinder(modelRepository),
@@ -78,6 +91,14 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
     providerFinder: new ProviderFinder(providerRepository),
     providerSearcher: new ProviderSearcher(providerRepository),
     providerUpdater: new ProviderUpdater(providerRepository, clock),
+    priceVersionCreator: new PriceVersionCreator(
+      new ModelFinder(modelRepository),
+      priceVersionRepository,
+      uuidGenerator,
+      clock,
+    ),
+    priceVersionsFinder: new PriceVersionsFinder(priceVersionRepository),
+    applicablePriceFinder: new ApplicablePriceFinder(priceVersionRepository),
     credentialConfigured,
     close: async () => {
       await db.destroy();
