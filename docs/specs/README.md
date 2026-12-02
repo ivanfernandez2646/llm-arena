@@ -48,6 +48,7 @@ All slices have a spec. A spec is still refined during its RPI research, but wit
 
 ## 5. Sequencing and parallelism
 
+- The design system (frontend §10) is its own slice before slice 4: the composer and history UI are the first substantial, visual-heavy screens, so tokens and shared components are defined there and consumed from that slice onward. It gets the next free slice number when its spec is written.
 - Slice 0 comes first: Astro standalone, `better-sqlite3` and the Docker volume are the technical risks that invalidate everything else.
 - Slice 2 can run in parallel with provider research for slice 3.
 - The analytics projection and UI can run in parallel with slice 4 once the terminal completion event payload and `/api/analytics/models` contract are frozen; reconciliation makes historical fixtures sufficient.

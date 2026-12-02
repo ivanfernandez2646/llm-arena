@@ -122,3 +122,12 @@ Forms preserve entered values after validation failures. Administrative edits us
 ## 9. Frontend boundaries
 
 The browser never receives provider API keys or direct access to provider streaming endpoints. All provider traffic and timing measurement occur server-side. The browser renders persisted values and server-emitted progress; it is not the source of truth for benchmark metrics.
+
+## 10. Design system intent
+
+The product must feel polished, usable and strongly visual; it is not a bare-bones tool. From the first real UI slice (composer, history or analytics) onward, visual design becomes a directed decision instead of per-page improvisation:
+
+- Before implementing the next substantial UI slice, define a minimal design system as its own vertical slice: design tokens (color palette, spacing scale, typography, dark/light themes, motion preferences) and a small shared component set (data table, form field with error and help text, status banner, buttons, cards).
+- Current hand-rolled scoped styles (`Layout.astro`, per-page `<style>`, the admin sections) are transitional; new pages must consume the design system, and existing pages migrate when they are touched.
+- Aesthetic goals in order: clarity and usability first, strong visual identity (data-oriented, glanceable results) second; never at the expense of §7 and §8.
+- The design system lives in the frontend code as the single source of styling truth; `docs/frontend.md` records only the decision and its acceptance intent, while the concrete tokens and components are specified in the design-system slice spec.
