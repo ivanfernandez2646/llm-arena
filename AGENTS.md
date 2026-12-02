@@ -101,6 +101,7 @@ OpenCode discovers `.agents/skills/<skill-id>/SKILL.md` natively. Do not create 
 | `pricing` | Adding price versions or changing estimated-cost calculation/display/aggregation. |
 | `database` | Changing persistence, repositories, migrations, seeds, transactions or startup recovery. |
 | `testing` | Adding tests or changing test infrastructure, fixtures, clocks or provider mocks. |
+| `domain-design` | Adding or changing aggregates, value objects, use cases or composition wiring. |
 
 Skills contain task checklists and links to detailed specs. They complement, rather than replace, Codely's generic planning and implementation skills.
 

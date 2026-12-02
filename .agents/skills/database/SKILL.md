@@ -13,7 +13,7 @@ Read [persistence.md](../../../docs/persistence.md), [domain-model.md](../../../
 
 1. Reproduce the persistence concern with a real temporary SQLite database before changing repository or migration behavior.
 2. Add a new ordered migration for an existing deployed shape. Never edit an already-applied migration, create a schema outside the Kysely migration runner or modify `kysely_migration` tables. Production rollback is a forward-fix migration, not a down migration.
-3. Keep foreign keys enabled per connection and preserve the documented WAL/busy-timeout initialization. Do not assume SQLite settings persist across new connections.
+3. Keep foreign keys enabled per connection and preserve the documented WAL/busy-timeout initialization. Do not assume SQLite settings persist across new connections. For case-insensitive lookups remember that a `COLLATE NOCASE` index enforces uniqueness but does not change BINARY column comparisons: queries must apply the case-insensitivity explicitly (for example `upper(name) = ?`).
 4. Keep benchmark creation plus all initial results atomic. Terminal result updates and aggregate status/revisions must not expose a false completed state before commit.
 5. Store decimal prices/costs as canonical decimal strings and unknown measurements distinctly from zero.
 6. Preserve immutable provider/model/settings/price snapshots. Deactivate catalog records instead of hard-deleting history.

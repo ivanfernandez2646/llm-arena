@@ -1,0 +1,24 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ProvidersSection from '../components/admin/ProvidersSection';
+---
+
+<Layout title="LLM Arena — Admin">
+  <h1>Administration</h1>
+  <p>
+    Manage the catalog: providers, models and price versions. Models and prices arrive in later
+    slices; the providers section is live.
+  </p>
+  <ProvidersSection client:load />
+</Layout>
+
+<style>
+  .table-scroll {
+    overflow-x: auto;
+  }
+  .field-error {
+    color: #b00020;
+    font-size: 0.9rem;
+    margin: 0.25rem 0 0;
+  }
+</style>

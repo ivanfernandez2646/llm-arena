@@ -61,7 +61,6 @@ src/
   contexts/arena/
     shared/domain/
       AggregateRoot.ts
-      Nullable.ts
       StringValueObject.ts
       RequiredStringValueObject.ts
       UuidValueObject.ts

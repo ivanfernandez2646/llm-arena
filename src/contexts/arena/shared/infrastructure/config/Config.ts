@@ -64,7 +64,6 @@ export function loadConfig(
       if (issue) {
         const variable = String(issue.path[0] ?? 'UNKNOWN');
         const reason = issue.code === 'invalid_type' ? 'has an invalid value' : 'is invalid';
-        // One structured line; the value is never echoed.
         console.error(JSON.stringify({ level: 'error', message: 'invalid configuration', variable }));
         throw new InvalidConfigError(variable, reason);
       }

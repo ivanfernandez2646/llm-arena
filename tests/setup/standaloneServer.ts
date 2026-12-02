@@ -30,7 +30,14 @@ export async function setup(): Promise<() => Promise<void>> {
 
   const dataDirectory = await mkdtemp(path.join(tmpdir(), 'llm-arena-e2e-'));
   const databasePath = path.join(dataDirectory, 'llm-arena.sqlite');
-  const serverEnv = { ...process.env, HOST: '127.0.0.1', PORT: '45123', DATABASE_PATH: databasePath };
+  const serverEnv = {
+    ...process.env,
+    HOST: '127.0.0.1',
+    PORT: '45123',
+    DATABASE_PATH: databasePath,
+    // Sentinel credential for credentialConfigured assertions; its value is never echoed by tests.
+    ARENA_CREDENTIAL_SENTINEL: 'sentinel-credential-value',
+  };
 
   // The test server starts with a migrated database, as the container entrypoint does.
   await execAsync('npx kysely migrate:latest', { env: serverEnv });

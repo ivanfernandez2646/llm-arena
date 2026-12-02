@@ -23,8 +23,13 @@ Product behavior is defined in [requirements.md](requirements.md). Persistence d
 | Domain events | In-process `EventEmitter` bus, published after commit, at-most-once, no replay, no outbox. Derived read models reconcile at startup. | Decided |
 | Tests | Vitest 5 | Mandatory |
 | Deployment | One container, Docker Compose, persistent SQLite volume | Mandatory |
+| Code comments | No comments in `src/**` TypeScript; only for genuinely tricky processes | Decided 2026-12-02 |
 
 Deliberately absent: a separate backend framework (Express/Fastify), an ORM/query DSL other than Kysely, Redis, a job queue, a worker fleet, CDN/proxy requirements, authentication and multi-tenancy, command/query buses, a generic repository, a DI container, an event store, an outbox and a CQRS write model.
+
+### Code-comment policy (decided 2026-12-02)
+
+Application TypeScript under `src/**` carries **no comments**. Well-applied SOLID principles, small intentional names and the composition structure must carry the context that comments would otherwise duplicate; documentation lives in `docs/`, not in the code. The only exception is a comment explaining a genuinely tricky process that a reader could otherwise not reconstruct (subtle SQLite behavior, concurrency or ordering hazards). Style, intent and design decisions belong in names, types and this documentation; do not re-add narrative or reference comments.
 
 ## 3. Verified research (2026-12-01)
 

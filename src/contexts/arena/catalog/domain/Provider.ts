@@ -1,6 +1,10 @@
 import { AggregateRoot } from '../../shared/domain/AggregateRoot';
-import { InvalidArgumentError } from '../../shared/domain/InvalidArgumentError';
+import { ProviderApiKeyEnv } from './ProviderApiKeyEnv';
+import { ProviderBaseUrl } from './ProviderBaseUrl';
 import { ProviderId } from './ProviderId';
+import { ProviderName } from './ProviderName';
+
+export const PROVIDER_PROTOCOL = 'openai_chat_completions' as const;
 
 export interface ProviderPrimitives {
   id: string;
@@ -13,12 +17,29 @@ export interface ProviderPrimitives {
   updatedAt: string;
 }
 
+export interface CreateProviderRequest {
+  id: ProviderId;
+  name: ProviderName;
+  baseUrl: ProviderBaseUrl;
+  apiKeyEnv: ProviderApiKeyEnv;
+  sendSessionHeader: boolean;
+  createdAt: string;
+}
+
+export interface UpdateProviderChanges {
+  name: ProviderName;
+  baseUrl: ProviderBaseUrl;
+  apiKeyEnv: ProviderApiKeyEnv;
+  sendSessionHeader: boolean;
+  active: boolean;
+}
+
 export class Provider extends AggregateRoot<ProviderId> {
   private constructor(
     id: ProviderId,
-    readonly name: string,
-    readonly baseUrl: string,
-    readonly apiKeyEnv: string,
+    private readonly nameVo: ProviderName,
+    private readonly baseUrlVo: ProviderBaseUrl,
+    private readonly apiKeyEnvVo: ProviderApiKeyEnv,
     readonly sendSessionHeader: boolean,
     readonly active: boolean,
     readonly createdAt: string,
@@ -27,26 +48,59 @@ export class Provider extends AggregateRoot<ProviderId> {
     super(id);
   }
 
+  static create(request: CreateProviderRequest): Provider {
+    return new Provider(
+      request.id,
+      request.name,
+      request.baseUrl,
+      request.apiKeyEnv,
+      request.sendSessionHeader,
+      true,
+      request.createdAt,
+      request.createdAt,
+    );
+  }
+
   static fromPrimitives(primitives: ProviderPrimitives): Provider {
-    if (primitives.name.trim().length === 0) {
-      throw new InvalidArgumentError('Provider name must not be empty');
-    }
-    if (primitives.baseUrl.trim().length === 0) {
-      throw new InvalidArgumentError('Provider base URL must not be empty');
-    }
-    if (primitives.apiKeyEnv.trim().length === 0) {
-      throw new InvalidArgumentError('Provider API key environment variable must not be empty');
-    }
     return new Provider(
       ProviderId.fromValue(primitives.id),
-      primitives.name.trim(),
-      primitives.baseUrl.trim(),
-      primitives.apiKeyEnv.trim(),
+      ProviderName.fromValue(primitives.name),
+      ProviderBaseUrl.fromValue(primitives.baseUrl),
+      ProviderApiKeyEnv.fromValue(primitives.apiKeyEnv),
       primitives.sendSessionHeader,
       primitives.active,
       primitives.createdAt,
       primitives.updatedAt,
     );
+  }
+
+  get name(): string {
+    return this.nameVo.value;
+  }
+
+  get baseUrl(): string {
+    return this.baseUrlVo.value;
+  }
+
+  get apiKeyEnv(): string {
+    return this.apiKeyEnvVo.value;
+  }
+
+  update(changes: Partial<UpdateProviderChanges>, updatedAt: string): Provider {
+    return new Provider(
+      this.id,
+      changes.name ?? this.nameVo,
+      changes.baseUrl ?? this.baseUrlVo,
+      changes.apiKeyEnv ?? this.apiKeyEnvVo,
+      changes.sendSessionHeader ?? this.sendSessionHeader,
+      changes.active ?? this.active,
+      this.createdAt,
+      updatedAt,
+    );
+  }
+
+  deactivate(updatedAt: string): Provider {
+    return this.update({ active: false }, updatedAt);
   }
 
   toPrimitives(): ProviderPrimitives {

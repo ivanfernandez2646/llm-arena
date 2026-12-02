@@ -2,29 +2,29 @@ import { describe, expect, it } from 'vitest';
 import { Provider } from '../../../../../src/contexts/arena/catalog/domain/Provider';
 import { ProviderId } from '../../../../../src/contexts/arena/catalog/domain/ProviderId';
 import { InvalidArgumentError } from '../../../../../src/contexts/arena/shared/domain/InvalidArgumentError';
-import { providerPrimitivesMother, providerMother } from './Provider.mother';
+import { ProviderMother } from './Provider.mother';
 
 describe('Provider', () => {
   it('builds a valid aggregate from the mother primitives', () => {
-    const provider = providerMother();
-    expect(provider.toPrimitives()).toEqual(providerPrimitivesMother());
+    const primitives = ProviderMother.random();
+    expect(Provider.fromPrimitives(primitives).toPrimitives()).toEqual(primitives);
   });
 
   it('round-trips primitives through fromPrimitives and toPrimitives', () => {
-    const primitives = providerPrimitivesMother({ sendSessionHeader: true, active: false });
+    const primitives = ProviderMother.random({ sendSessionHeader: true, active: false });
     expect(Provider.fromPrimitives(primitives).toPrimitives()).toEqual(primitives);
   });
 
   it('rejects an empty name', () => {
-    expect(() => providerMother({ name: '   ' })).toThrow(InvalidArgumentError);
+    expect(() => ProviderMother.create({ name: '   ' })).toThrow(InvalidArgumentError);
   });
 
   it('rejects an empty base URL', () => {
-    expect(() => providerMother({ baseUrl: '' })).toThrow(InvalidArgumentError);
+    expect(() => ProviderMother.create({ baseUrl: '' })).toThrow(InvalidArgumentError);
   });
 
   it('rejects an empty API key environment variable', () => {
-    expect(() => providerMother({ apiKeyEnv: '' })).toThrow(InvalidArgumentError);
+    expect(() => ProviderMother.create({ apiKeyEnv: '' })).toThrow(InvalidArgumentError);
   });
 });
 
