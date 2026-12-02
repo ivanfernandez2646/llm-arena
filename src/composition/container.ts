@@ -3,6 +3,7 @@ import { loadConfig, type Config } from '../contexts/arena/shared/infrastructure
 import { createDatabase } from '../contexts/arena/shared/infrastructure/persistence/sqlite/KyselyFactory';
 import type { Database } from '../contexts/arena/shared/infrastructure/persistence/sqlite/Database';
 import { ActiveProvidersFinder } from '../contexts/arena/catalog/application/find/ActiveProvidersFinder';
+import { CatalogFinder } from '../contexts/arena/catalog/application/find/CatalogFinder';
 import { ModelCreator } from '../contexts/arena/catalog/application/create/ModelCreator';
 import { ModelDeactivator } from '../contexts/arena/catalog/application/deactivate/ModelDeactivator';
 import { ModelFinder } from '../contexts/arena/catalog/application/find/ModelFinder';
@@ -24,6 +25,7 @@ export interface Container {
   config: Config;
   db: Kysely<Database>;
   activeProvidersFinder: ActiveProvidersFinder;
+  catalogFinder: CatalogFinder;
   modelCreator: ModelCreator;
   modelDeactivator: ModelDeactivator;
   modelFinder: ModelFinder;
@@ -65,6 +67,7 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
     config,
     db,
     activeProvidersFinder: new ActiveProvidersFinder(providerRepository),
+    catalogFinder: new CatalogFinder(providerRepository, modelRepository),
     modelCreator: new ModelCreator(modelRepository, providerRepository, uuidGenerator, clock),
     modelDeactivator: new ModelDeactivator(modelRepository, clock),
     modelFinder: new ModelFinder(modelRepository),

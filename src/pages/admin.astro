@@ -14,7 +14,9 @@ import ModelsSection from '../components/admin/ModelsSection';
   <ModelsSection client:load />
 </Layout>
 
-<style>
+<style is:global>
+  /* Global so the React islands' rendered content receives these rules too. */
+  .table-scroll {
   .table-scroll {
     overflow-x: auto;
   }

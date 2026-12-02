@@ -17,8 +17,8 @@ implemented_by:
     version: "5.3-flash"
     reasoning_effort: "low"
 
-last_implementation_at: "2026-12-02T12:49:11Z"
-has_completed_all_phases: "false"
+last_implementation_at: "2026-12-02T12:55:37Z"
+has_completed_all_phases: "true"
 ---
 
 # Spec 001 — Provider and Model Catalog (implementation plan)
@@ -82,19 +82,21 @@ The public read model and the shared UI/accessibility contract complete the slic
 
 To-do:
 
-- [ ] Add `find/CatalogFinder.ts`: active models whose provider is active, with provider name and `hasApplicablePrice: false`.
-- [ ] Add public route `GET /api/catalog` per api.md §3 (model ID, display name, external model ID, provider ID/name, `hasApplicablePrice: false`); never exposes inactive records.
-- [ ] Apply shared UI states per frontend.md §7 across `/admin`: loading, empty (with next action), server/network error with retry of the UI request, disconnected state; validation errors adjacent to fields plus error summary.
-- [ ] Apply accessibility per frontend.md §8: semantic landmarks/headings/tables, keyboard-operable controls with visible focus, status conveyed beyond color, horizontally scrollable tables within their container.
-- [ ] Complete `tests/http/admin-catalog.e2e.test.ts` covering spec §6 HTTP scenarios: full create/update/deactivate flows for providers and models, duplicate 409s, `credentialConfigured` with a sentinel env variable without echoing its value, `GET /api/catalog` excluding inactive records.
-- [ ] Verify no response, log or fixture contains an environment-variable value; no test calls a provider.
-- [ ] Verify the changes in terms of typechecking, linting and tests using the project's verification command (`npm run typecheck` && `npm test`). Fix issues if any.
-- [ ] STOP. Present the changes to the user for review and suggest commit messages (or pull request titles, when the phases are implemented through pull requests). Do NOT proceed to the next phase until the user explicitly asks.
+- [x] Add `find/CatalogFinder.ts`: active models whose provider is active, with provider name and `hasApplicablePrice: false`.
+- [x] Add public route `GET /api/catalog` per api.md §3 (model ID, display name, external model ID, provider ID/name, `hasApplicablePrice: false`); never exposes inactive records.
+- [x] Apply shared UI states per frontend.md §7 across `/admin`: loading, empty (with next action), server/network error with retry of the UI request, disconnected state; validation errors adjacent to fields plus error summary. (Present since Phases 1-2; the island-rendered `.table-scroll`/`.field-error` styles moved to `is:global` so they actually reach the React content.)
+- [x] Apply accessibility per frontend.md §8: semantic landmarks/headings/tables, keyboard-operable controls with visible focus, status conveyed beyond color, horizontally scrollable tables within their container. (Landmarks, skip link, focus-visible and reduced-motion live in `Layout.astro`; the disconnected live-event state does not apply until benchmarks exist.)
+- [x] Complete `tests/http/admin-catalog.e2e.test.ts` covering spec §6 HTTP scenarios: full create/update/deactivate flows for providers and models, duplicate 409s, `credentialConfigured` with a sentinel env variable without echoing its value, `GET /api/catalog` excluding inactive records.
+- [x] Verify no response, log or fixture contains an environment-variable value; no test calls a provider.
+- [x] Verify the changes in terms of typechecking, linting and tests using the project's verification command (`npm run typecheck` && `npm test`). Fix issues if any.
+- [x] STOP. Present the changes to the user for review and suggest commit messages (or pull request titles, when the phases are implemented through pull requests). Do NOT proceed to the next phase until the user explicitly asks.
 
 ## Next step
 
-Implement Phase 3 (Public catalog, shared states and full e2e) with the `/codely-plan_phase-implement` skill.
+All phases of this plan are complete. Export this conversation (from the IDE) and store it as `.agents/plans/2026_12_02-spec_001_provider_model_catalog/2026_12_02-spec_001_provider_model_catalog-conversation.md`.
 
 Providers wired end to end through `/admin` and the HTTP API by 🐢 💨 ⚡ (Turbotuga™, [Codely](https://codely.com)'s mascot)
 
 Models and the seeded catalog landed in `/admin` by 🐢 💨 ⚡ 🗂️ (Turbotuga™ files the catalog, [Codely](https://codely.com)'s mascot)
+
+The public catalog opens to composers thanks to [Codely](https://codely.com) AI tooling. 🛍️ < 🐢 💨 ⚡ 🗂️
