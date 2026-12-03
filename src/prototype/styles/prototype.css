@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+/* Light theme is the root default; the dark class on <html> selects the dark palette. */
+:root {
+  color-scheme: light;
+  --canvas: #f5f5fa;
+  --surface: #ffffff;
+  --raised: #ececf5;
+  --line: #d8d8e5;
+  --ink: #14141e;
+  --ink-muted: #55556d;
+  --accent: #6d28d9;
+  --accent-strong: #5b21b6;
+  --accent-ink: #ffffff;
+  --queued: #475569;
+  --running: #0369a1;
+  --streaming: #0e7490;
+  --success: #047857;
+  --danger: #be123c;
+  --warning: #92400e;
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas: #0a0a0f;
+  --surface: #11111a;
+  --raised: #181825;
+  --line: #272739;
+  --ink: #ececf5;
+  --ink-muted: #9d9db6;
+  --accent: #a78bfa;
+  --accent-strong: #c4b5fd;
+  --accent-ink: #0b0b12;
+  --queued: #94a3b8;
+  --running: #38bdf8;
+  --streaming: #22d3ee;
+  --success: #34d399;
+  --danger: #fb7185;
+  --warning: #fbbf24;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-ink: var(--accent-ink);
+  --color-queued: var(--queued);
+  --color-running: var(--running);
+  --color-streaming: var(--streaming);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+@theme {
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  @keyframes shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
+}
+
+@utility micro-label {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+@layer base {
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--accent) 30%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .arena-card-glow::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0;
+    pointer-events: none;
+    background: radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 60%);
+    transition: opacity 300ms ease;
+  }
+
+  .arena-card-glow:hover::before {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arena-prototype *,
+  .arena-prototype *::before,
+  .arena-prototype *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
