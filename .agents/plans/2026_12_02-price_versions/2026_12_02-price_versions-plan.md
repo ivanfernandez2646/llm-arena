@@ -17,8 +17,8 @@ implemented_by:
     version: "5.5"
     reasoning_effort: "medium"
 
-last_implementation_at: "2026-12-02T17:40:00Z"
-has_completed_all_phases: "false"
+last_implementation_at: "2026-12-03T10:30:00Z"
+has_completed_all_phases: "true"
 ---
 
 # Plan — Price Versions (spec 002)
@@ -80,14 +80,14 @@ Deliverable: the operator creates and lists prices from the browser, sees models
 
 #### To-do actions
 
-- [ ] Implement `PricesSection.tsx`: list grouped/filtered by model (input/output USD per million, effective date, created time, source/note, newest first) and a list of models with no applicable price.
-- [ ] Implement the creation form: model selector (preselected when opened from a model row), rates + effective date, value preservation after a validation error, no credential field.
-- [ ] Add immutability copy (no edit/delete) and empty/loading/error/disconnected states; keep tables usable on narrow screens.
-- [ ] Mount `PricesSection` in `admin.astro` and fix the duplicated `.table-scroll` rule.
-- [ ] Write extracted-logic tests and extend e2e coverage.
-- [ ] Verify the changes in terms of typechecking, linting and tests using the project's verification command (look it up in the AGENTS.md file or the project configuration). Fix issues if any.
-- [ ] STOP. Present the changes to the user for review and suggest commit messages. Do NOT proceed to the next phase until the user explicitly asks.
+- [x] Implement `PricesSection.tsx`: list grouped/filtered by model (input/output USD per million, effective date, created time, source/note, newest first) and a list of models with no applicable price.
+- [x] Implement the creation form: model selector (preselected when opened from a model row), rates + effective date, value preservation after a validation error, no credential field.
+- [x] Add immutability copy (no edit/delete) and empty/loading/error/disconnected states; keep tables usable on narrow screens.
+- [x] Mount `PricesSection` in `admin.astro` and fix the duplicated `.table-scroll` rule.
+- [x] Write extracted-logic tests and extend e2e coverage.
+- [x] Verify the changes in terms of typechecking, linting and tests using the project's verification command (look it up in the AGENTS.md file or the project configuration). Fix issues if any.
+- [x] STOP. Present the changes to the user for review and suggest commit messages. Do NOT proceed to the next phase until the user explicitly asks.
 
 ## Next step
 
-Implement Phase 2 — Prices section in `/admin`. The pricing backend landed with prices locked down by 🐢 💨 (Turbotuga™, [Codely](https://codely.com)'s mascot) 🚀.
+All phases are complete. Prices ship admin-side with the coverage gap visible, curated by 🐢 💨 (Turbotuga™, [Codely](https://codely.com)'s mascot) 🚀 🦖.

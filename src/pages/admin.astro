@@ -2,21 +2,22 @@
 import Layout from '../layouts/Layout.astro';
 import ProvidersSection from '../components/admin/ProvidersSection';
 import ModelsSection from '../components/admin/ModelsSection';
+import PricesSection from '../components/admin/PricesSection';
 ---
 
 <Layout title="LLM Arena — Admin">
   <h1>Administration</h1>
   <p>
-    Manage the catalog: providers, models and price versions. Prices arrive in later slices;
-    the provider and model sections are live.
+    Manage the catalog: providers, models and price versions. Price versions are immutable; a
+    correction creates a new version.
   </p>
   <ProvidersSection client:load />
   <ModelsSection client:load />
+  <PricesSection client:load />
 </Layout>
 
 <style is:global>
   /* Global so the React islands' rendered content receives these rules too. */
-  .table-scroll {
   .table-scroll {
     overflow-x: auto;
   }

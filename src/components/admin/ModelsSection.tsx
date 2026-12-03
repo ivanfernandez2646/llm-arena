@@ -238,6 +238,16 @@ export default function ModelsSection() {
                         <button type="button" onClick={() => startEdit(model)}>
                           Edit
                         </button>{' '}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            window.dispatchEvent(
+                              new CustomEvent('arena:select-price-model', { detail: model.id }),
+                            )
+                          }
+                        >
+                          Add price
+                        </button>{' '}
                         {model.active ? (
                           <button
                             type="button"
