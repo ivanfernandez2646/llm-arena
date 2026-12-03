@@ -1,6 +1,6 @@
 ---
-import '../ui/styles/prototype.css';
-import PrototypeApp from '../ui/PrototypeApp';
+import '../ui/styles/arena.css';
+import ArenaApp from '../ui/ArenaApp';
 
 const description = 'LLM Arena: compare cost, speed, token usage and reliability across models.';
 ---
@@ -21,7 +21,7 @@ const description = 'LLM Arena: compare cost, speed, token usage and reliability
       } catch {}
     </script>
   </head>
-  <body class="arena-prototype min-h-dvh font-sans antialiased">
-    <PrototypeApp client:load />
+  <body class="arena-app min-h-dvh font-sans antialiased">
+    <ArenaApp client:load />
   </body>
 </html>

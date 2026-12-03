@@ -16,7 +16,7 @@ import { HistoryScreen } from './screens/history/HistoryScreen';
 
 const EMPTY_CATALOG: Catalog = { providers: [], models: [], prices: [] };
 
-export default function PrototypeApp() {
+export default function ArenaApp() {
   const route = useHashRoute();
   const [catalog, setCatalog] = useState<Catalog>(mockCatalog);
   const [benchmarks, setBenchmarks] = useState<Benchmark[]>(() => buildHistory(mockCatalog));
@@ -83,7 +83,7 @@ export default function PrototypeApp() {
         return (
           <NotFoundState
             title="Page not found"
-            description="This screen does not exist in the prototype."
+            description="This screen does not exist in the app."
           />
         );
     }
