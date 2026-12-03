@@ -21,6 +21,7 @@ Read [persistence.md](../../../docs/persistence.md), [domain-model.md](../../../
 8. Reconcile non-terminal work from a prior process to `interrupted` without replaying requests.
 9. Test clean migration, supported upgrade paths, reopen/WAL behavior, foreign keys, uniqueness, transaction rollback, repeated seeds and preservation of admin edits.
 10. Run persistence and analytics integration tests and TypeScript checks; report any unrun upgrade path explicitly.
+11. Comments in persistence code are only for genuinely tricky SQLite, transaction or ordering behavior (architecture.md §Code-comment policy). Schema-to-spec mappings belong in the migration header or `docs/persistence.md`, not sprinkled through repository code.
 
 ## Stop and clarify
 

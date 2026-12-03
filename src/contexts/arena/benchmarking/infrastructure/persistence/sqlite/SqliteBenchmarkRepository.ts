@@ -1,0 +1,269 @@
+import type { Kysely } from 'kysely';
+import type { Database } from '../../../../shared/infrastructure/persistence/sqlite/Database';
+import { CommonSettings } from '../../../domain/CommonSettings';
+import { Benchmark, type BenchmarkPrimitives } from '../../../domain/Benchmark';
+import type { BenchmarkResult, BenchmarkResultPrimitives } from '../../../domain/BenchmarkResult';
+import type { BenchmarkRepository } from '../../../domain/BenchmarkRepository';
+import type { BenchmarkId } from '../../../domain/BenchmarkId';
+
+const TERMINAL_RESULT_STATUSES = new Set(['succeeded', 'failed', 'timed_out', 'interrupted']);
+
+export class SqliteBenchmarkRepository implements BenchmarkRepository {
+  constructor(private readonly db: Kysely<Database>) {}
+
+  async create(benchmark: Benchmark): Promise<void> {
+    const primitives = benchmark.toPrimitives();
+    await this.db.transaction().execute(async (trx) => {
+      await trx.insertInto('benchmarks').values(toBenchmarkRow(primitives)).execute();
+      for (const result of primitives.results) {
+        await trx.insertInto('benchmark_results').values(toResultRow(result)).execute();
+      }
+    });
+  }
+
+  async find(id: BenchmarkId): Promise<Benchmark | null> {
+    const benchmarkRow = await this.db
+      .selectFrom('benchmarks')
+      .selectAll()
+      .where('id', '=', id.value)
+      .executeTakeFirst();
+    if (benchmarkRow === undefined) {
+      return null;
+    }
+    const resultRows = await this.db
+      .selectFrom('benchmark_results')
+      .selectAll()
+      .where('benchmark_id', '=', id.value)
+      .orderBy('created_at', 'asc')
+      .orderBy('id', 'asc')
+      .execute();
+    return Benchmark.fromPrimitives({
+      ...toBenchmarkPrimitives(benchmarkRow),
+      results: resultRows.map(toResultPrimitives),
+    });
+  }
+
+  async saveResultCheckpoint(result: BenchmarkResult): Promise<void> {
+    const primitives = result.toPrimitives();
+    if (TERMINAL_RESULT_STATUSES.has(primitives.status)) {
+      throw new Error('Terminal results must be saved through saveTerminalResult');
+    }
+    await this.db
+      .updateTable('benchmark_results')
+      .set({
+        status: primitives.status,
+        response_text: primitives.responseText,
+        started_at: primitives.startedAt,
+        revision: primitives.revision,
+        updated_at: primitives.updatedAt,
+      })
+      .where('id', '=', primitives.id)
+      .execute();
+  }
+
+  async saveTerminalResult(result: BenchmarkResult, benchmark: Benchmark): Promise<void> {
+    const resultPrimitives = result.toPrimitives();
+    const benchmarkPrimitives = benchmark.toPrimitives();
+    if (!TERMINAL_RESULT_STATUSES.has(resultPrimitives.status)) {
+      throw new Error('saveTerminalResult requires a terminal result');
+    }
+    await this.db.transaction().execute(async (trx) => {
+      const existing = await trx
+        .selectFrom('benchmark_results')
+        .select(['status'])
+        .where('id', '=', resultPrimitives.id)
+        .executeTakeFirst();
+      // Duplicate terminal writes are a no-op: the result keeps its first terminal
+      // state and no second revision is emitted (docs/persistence.md §4.4).
+      if (existing === undefined || TERMINAL_RESULT_STATUSES.has(existing.status)) {
+        return;
+      }
+      await trx
+        .updateTable('benchmark_results')
+        .set(toResultTerminalUpdate(resultPrimitives))
+        .where('id', '=', resultPrimitives.id)
+        .execute();
+      await trx
+        .updateTable('benchmarks')
+        .set({
+          status: benchmarkPrimitives.status,
+          finished_at: benchmarkPrimitives.finishedAt,
+          revision: benchmarkPrimitives.revision,
+        })
+        .where('id', '=', benchmarkPrimitives.id)
+        .execute();
+    });
+  }
+}
+
+function toBenchmarkRow(primitives: BenchmarkPrimitives) {
+  return {
+    id: primitives.id,
+    prompt: primitives.prompt,
+    common_settings_json: JSON.stringify(primitives.commonSettings),
+    status: primitives.status,
+    started_at: primitives.startedAt,
+    finished_at: primitives.finishedAt,
+    revision: primitives.revision,
+    created_at: primitives.createdAt,
+  };
+}
+
+function toResultRow(primitives: BenchmarkResultPrimitives) {
+  return {
+    id: primitives.id,
+    benchmark_id: primitives.benchmarkId,
+    model_id: primitives.modelId,
+    provider_name_snapshot: primitives.providerNameSnapshot,
+    provider_protocol_snapshot: primitives.providerProtocolSnapshot,
+    model_display_name_snapshot: primitives.modelDisplayNameSnapshot,
+    external_model_id_snapshot: primitives.externalModelIdSnapshot,
+    price_id_snapshot: primitives.priceIdSnapshot,
+    input_rate_snapshot: primitives.inputRateSnapshot,
+    output_rate_snapshot: primitives.outputRateSnapshot,
+    status: primitives.status,
+    response_text: primitives.responseText,
+    error_category: primitives.errorCategory,
+    error_message: primitives.errorMessage,
+    provider_http_status: primitives.providerHttpStatus,
+    provider_request_id: primitives.providerRequestId,
+    ttft_ms: primitives.ttftMs,
+    total_ms: primitives.totalMs,
+    generation_tps: primitives.generationTps,
+    input_tokens: primitives.inputTokens,
+    output_tokens: primitives.outputTokens,
+    usage_source: primitives.usageSource,
+    estimated_cost_usd: primitives.estimatedCostUsd,
+    cost_state: primitives.costState,
+    cost_unavailable_reason: primitives.costUnavailableReason,
+    provider_cost: primitives.providerCost,
+    provider_cost_unit: primitives.providerCostUnit,
+    started_at: primitives.startedAt,
+    finished_at: primitives.finishedAt,
+    revision: primitives.revision,
+    created_at: primitives.createdAt,
+    updated_at: primitives.updatedAt,
+  };
+}
+
+// Snapshot columns are never part of a terminal update: catalog, price and settings
+// snapshots stay exactly as written before dispatch (docs/persistence.md §3.5).
+function toResultTerminalUpdate(primitives: BenchmarkResultPrimitives) {
+  return {
+    status: primitives.status,
+    response_text: primitives.responseText,
+    error_category: primitives.errorCategory,
+    error_message: primitives.errorMessage,
+    provider_http_status: primitives.providerHttpStatus,
+    provider_request_id: primitives.providerRequestId,
+    ttft_ms: primitives.ttftMs,
+    total_ms: primitives.totalMs,
+    generation_tps: primitives.generationTps,
+    input_tokens: primitives.inputTokens,
+    output_tokens: primitives.outputTokens,
+    usage_source: primitives.usageSource,
+    estimated_cost_usd: primitives.estimatedCostUsd,
+    cost_state: primitives.costState,
+    cost_unavailable_reason: primitives.costUnavailableReason,
+    provider_cost: primitives.providerCost,
+    provider_cost_unit: primitives.providerCostUnit,
+    started_at: primitives.startedAt,
+    finished_at: primitives.finishedAt,
+    revision: primitives.revision,
+    updated_at: primitives.updatedAt,
+  };
+}
+
+function toBenchmarkPrimitives(row: {
+  id: string;
+  prompt: string;
+  common_settings_json: string;
+  status: string;
+  started_at: string;
+  finished_at: string | null;
+  revision: number;
+  created_at: string;
+}): Omit<BenchmarkPrimitives, 'results'> {
+  return {
+    id: row.id,
+    prompt: row.prompt,
+    commonSettings: CommonSettings.fromValue(JSON.parse(row.common_settings_json)).primitives,
+    status: row.status as BenchmarkPrimitives['status'],
+    startedAt: row.started_at,
+    finishedAt: row.finished_at,
+    revision: row.revision,
+    createdAt: row.created_at,
+  };
+}
+
+function toResultPrimitives(row: BenchmarkResultsRow): BenchmarkResultPrimitives {
+  return {
+    id: row.id,
+    benchmarkId: row.benchmark_id,
+    modelId: row.model_id,
+    providerNameSnapshot: row.provider_name_snapshot,
+    providerProtocolSnapshot: row.provider_protocol_snapshot,
+    modelDisplayNameSnapshot: row.model_display_name_snapshot,
+    externalModelIdSnapshot: row.external_model_id_snapshot,
+    priceIdSnapshot: row.price_id_snapshot,
+    inputRateSnapshot: row.input_rate_snapshot,
+    outputRateSnapshot: row.output_rate_snapshot,
+    status: row.status as BenchmarkResultPrimitives['status'],
+    responseText: row.response_text,
+    errorCategory: row.error_category as BenchmarkResultPrimitives['errorCategory'],
+    errorMessage: row.error_message,
+    providerHttpStatus: row.provider_http_status,
+    providerRequestId: row.provider_request_id,
+    ttftMs: row.ttft_ms,
+    totalMs: row.total_ms,
+    generationTps: row.generation_tps,
+    inputTokens: row.input_tokens,
+    outputTokens: row.output_tokens,
+    usageSource: row.usage_source,
+    estimatedCostUsd: row.estimated_cost_usd,
+    costState: row.cost_state as BenchmarkResultPrimitives['costState'],
+    costUnavailableReason: row.cost_unavailable_reason as BenchmarkResultPrimitives['costUnavailableReason'],
+    providerCost: row.provider_cost,
+    providerCostUnit: row.provider_cost_unit,
+    startedAt: row.started_at,
+    finishedAt: row.finished_at,
+    revision: row.revision,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+type BenchmarkResultsRow = {
+  id: string;
+  benchmark_id: string;
+  model_id: string | null;
+  provider_name_snapshot: string;
+  provider_protocol_snapshot: string;
+  model_display_name_snapshot: string;
+  external_model_id_snapshot: string;
+  price_id_snapshot: string | null;
+  input_rate_snapshot: string | null;
+  output_rate_snapshot: string | null;
+  status: string;
+  response_text: string | null;
+  error_category: string | null;
+  error_message: string | null;
+  provider_http_status: number | null;
+  provider_request_id: string | null;
+  ttft_ms: number | null;
+  total_ms: number | null;
+  generation_tps: string | null;
+  input_tokens: number | null;
+  output_tokens: number | null;
+  usage_source: 'provider_reported' | 'none';
+  estimated_cost_usd: string | null;
+  cost_state: string;
+  cost_unavailable_reason: string | null;
+  provider_cost: string | null;
+  provider_cost_unit: 'usd' | 'credits' | null;
+  started_at: string | null;
+  finished_at: string | null;
+  revision: number;
+  created_at: string;
+  updated_at: string;
+};

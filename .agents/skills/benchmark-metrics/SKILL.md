@@ -29,5 +29,6 @@ Read [benchmarking.md](../../../docs/benchmarking.md), the lifecycle invariants 
 4. Increment result revisions and emit completion only after the final commit.
 5. Test role/empty chunks, no output, missing usage, zero interval, partial failure, timeout, queue delay, wall-clock jumps and process interruption.
 6. Verify analytics still excludes non-successful results from performance percentiles while reliability includes every terminal attempt.
+7. The formulas live in [benchmarking.md](../../../docs/benchmarking.md); do not copy them as comments into `src/**` TypeScript (architecture.md §Code-comment policy).
 
 Report any provider limitation that makes a metric incomparable rather than inventing a fallback measurement.

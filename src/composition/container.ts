@@ -20,8 +20,8 @@ import { PriceVersionCreator } from '../contexts/arena/pricing/application/creat
 import { ApplicablePriceFinder } from '../contexts/arena/pricing/application/find/ApplicablePriceFinder';
 import { PriceVersionsFinder } from '../contexts/arena/pricing/application/find/PriceVersionsFinder';
 import { SqlitePriceVersionRepository } from '../contexts/arena/pricing/infrastructure/persistence/sqlite/SqlitePriceVersionRepository';
-import { SystemClock } from '../contexts/arena/shared/infrastructure/SystemClock';
-import { CryptoUuidGenerator } from '../contexts/arena/shared/infrastructure/CryptoUuidGenerator';
+import { SystemClock } from '../contexts/arena/shared/infrastructure/clock/SystemClock';
+import { CryptoUuidGenerator } from '../contexts/arena/shared/infrastructure/uuid/CryptoUuidGenerator';
 import type { Clock } from '../contexts/arena/shared/domain/Clock';
 import type { UuidGenerator } from '../contexts/arena/shared/domain/UuidGenerator';
 

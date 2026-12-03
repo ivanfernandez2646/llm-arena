@@ -20,6 +20,7 @@ Read [pricing.md](../../../docs/pricing.md) and the cost-related contracts in [d
 7. Keep analytics denominators visible and exclude unknown costs rather than coercing them to zero.
 8. Test tiny rates, high precision, zero rates, exact effective-time boundaries, missing usage/price, snapshot stability and mixed known/unknown aggregates.
 9. Keep provider-reported cost auxiliary: persist its amount and original unit, never convert or substitute it, and never feed it into aggregates.
+10. Leave the formula, units and availability rules to [pricing.md](../../../docs/pricing.md); do not restate them as comments in `src/**` TypeScript (architecture.md §Code-comment policy, only tricky-process exceptions).
 
 ## Boundaries
 

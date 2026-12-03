@@ -26,6 +26,7 @@ Use this skill for provider catalog behavior, HTTP execution, SSE parsing, token
 9. Isolate failures per model and map them to the stable categories in the domain spec. Do not add automatic retries.
 10. Add sanitized scripted-stream fixtures for success, fragmented SSE, final usage, missing usage, authentication, rate limit, malformed stream, network failure and timeout.
 11. Run the provider contract and benchmark metric tests. A real paid/credentialed smoke test requires explicit authorization and is reported separately.
+12. No narrative comments in gateway or parser code under `src/**` (architecture.md §Code-comment policy); chunk-boundary decoding and abort/concurrency hazards are the only justifiable exceptions.
 
 ## Stop and clarify
 
