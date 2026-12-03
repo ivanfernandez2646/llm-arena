@@ -6,7 +6,7 @@ import { InvalidModelSelection } from '../../../contexts/arena/benchmarking/doma
 import { DuplicateModelResult } from '../../../contexts/arena/benchmarking/domain/DuplicateModelResult';
 import { InvalidPrompt } from '../../../contexts/arena/benchmarking/domain/InvalidPrompt';
 import { InvalidArgumentError } from '../../../contexts/arena/shared/domain/InvalidArgumentError';
-import { errorResponse } from '../admin/providers/errorResponse';
+import { errorResponse, internalErrorResponse } from '../admin/providers/errorResponse';
 
 // docs/api.md §5: unknown or inactive models are request validation failures (422),
 // never a 404, because the start request itself is not the missing resource.
@@ -29,7 +29,7 @@ export function benchmarkDomainErrorResponse(error: unknown): Response {
   if (error instanceof BenchmarkNotFound) {
     return errorResponse(404, 'NOT_FOUND', error.message);
   }
-  return errorResponse(500, 'INTERNAL_ERROR', 'Unexpected server failure');
+  return internalErrorResponse(error);
 }
 
-export { errorResponse, jsonParseError, zodFieldErrors, type FieldErrors } from '../admin/providers/errorResponse';
+export { errorResponse, internalErrorResponse, jsonParseError, zodFieldErrors, type FieldErrors } from '../admin/providers/errorResponse';

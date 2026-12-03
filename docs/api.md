@@ -28,8 +28,10 @@ Status conventions:
 - `404`: resource does not exist.
 - `409`: uniqueness/state conflict.
 - `422`: well-formed input that violates domain rules.
-- `500`: unexpected server failure without sensitive internals.
+- `500`: unexpected server failure without sensitive internals. Outside local development the envelope is always `INTERNAL_ERROR` / `Unexpected server failure`.
 - `503`: database or required local service unavailable.
+
+Local development exception (`astro dev` only, `import.meta.env.DEV`): a `500` envelope also carries `error.detail` with the thrown error's name and message, and the same message is logged as JSON on the server console with the matching `requestId`. Production builds never include `detail`. The exception exists for local debugging only and never covers provider secrets or raw provider bodies.
 
 Provider HTTP statuses are recorded on model results and do not become the status of the benchmark-start request once the benchmark has been accepted.
 

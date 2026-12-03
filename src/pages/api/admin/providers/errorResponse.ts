@@ -28,6 +28,38 @@ export function errorResponse(
   );
 }
 
+// docs/api.md §2: unexpected failures never expose internals. The one exception is
+// local development (`astro dev`), where the error name and message are returned as
+// `error.detail` and logged so the operator can debug without reading the terminal.
+export function internalErrorResponse(error: unknown, exposeDetail: boolean = import.meta.env.DEV): Response {
+  const requestId = crypto.randomUUID();
+  const detail = exposeDetail ? describeUnexpectedError(error) : null;
+  if (detail !== null) {
+    console.error(JSON.stringify({ level: 'error', message: 'unexpected server failure', requestId, detail }));
+  }
+  return new Response(
+    JSON.stringify({
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: 'Unexpected server failure',
+        ...(detail === null ? {} : { detail }),
+        requestId,
+      },
+    }),
+    {
+      status: 500,
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+    },
+  );
+}
+
+function describeUnexpectedError(error: unknown): string {
+  if (error instanceof Error) {
+    return `${error.name}: ${error.message}`;
+  }
+  return String(error);
+}
+
 export function jsonParseError(error: unknown): Response | null {
   if (error instanceof SyntaxError) {
     return errorResponse(400, 'VALIDATION_ERROR', 'Request body is not valid JSON');
@@ -58,5 +90,5 @@ export function domainErrorResponse(error: unknown): Response {
   if (error instanceof InvalidArgumentError) {
     return errorResponse(422, 'VALIDATION_ERROR', error.message);
   }
-  return errorResponse(500, 'INTERNAL_ERROR', 'Unexpected server failure');
+  return internalErrorResponse(error);
 }
