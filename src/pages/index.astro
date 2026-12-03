@@ -1,79 +1,85 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { getContainer } from '../composition/container';
-import { pendingMigrationCount } from '../contexts/arena/shared/infrastructure/persistence/sqlite/Migrations';
-
-let appVersion = 'not reported yet';
-let databaseStatus = 'not connected yet';
-let migrationStatus = 'not checked yet';
-let activeProviderCount = 'unknown yet';
-
-try {
-  const container = await getContainer();
-  appVersion = container.config.appVersion;
-
-  const providers = await container.activeProvidersFinder.execute();
-  const pending = await pendingMigrationCount(container.db);
-  databaseStatus = 'connected';
-  migrationStatus = pending === 0 ? 'up to date' : `${pending} pending`;
-  activeProviderCount = String(providers.length);
-} catch {
-  // Fail safely: a generic message, never the database path or internals.
-  databaseStatus = 'unavailable';
-  migrationStatus = 'unknown';
-  activeProviderCount = 'unknown yet';
-}
+import BenchmarkComposer from '../components/benchmark/BenchmarkComposer';
+import BenchmarkResultsPanel from '../components/benchmark/BenchmarkResultsPanel';
 ---
 
-<Layout title="LLM Arena — Status">
-  <h1>LLM Arena temporary status page</h1>
+<Layout title="LLM Arena — Benchmark composer">
+  <h1>Benchmark composer</h1>
   <p>
-    This is the walking-skeleton status page. It will be replaced by the benchmark composer in a
-    later slice.
+    Run one prompt against one selected model and compare cost, speed, token usage and reliability.
   </p>
-
-  <section aria-labelledby="system-panel-heading">
-    <h2 id="system-panel-heading">System</h2>
-    <dl>
-      <div>
-        <dt>Application version</dt>
-        <dd>{appVersion}</dd>
-      </div>
-      <div>
-        <dt>Database status</dt>
-        <dd>{databaseStatus}</dd>
-      </div>
-      <div>
-        <dt>Migration status</dt>
-        <dd>{migrationStatus}</dd>
-      </div>
-      <div>
-        <dt>Active provider count</dt>
-        <dd>{activeProviderCount}</dd>
-      </div>
-    </dl>
-  </section>
-
-  <section aria-labelledby="availability-heading">
-    <h2 id="availability-heading">Availability</h2>
-    <p>
-      Catalog, benchmarks and analytics are not available yet. They arrive with later slices of the
-      implementation plan.
-    </p>
-  </section>
+  <BenchmarkComposer client:load />
+  <BenchmarkResultsPanel client:load />
 </Layout>
 
-<style>
-  dl {
+<style is:global>
+  /* Global so the React islands' rendered content receives these rules too. */
+  .field-error {
+    color: #b00020;
+    font-size: 0.9rem;
+    margin: 0.25rem 0 0;
+  }
+  .picker-group {
+    margin-block: 0.5rem;
+  }
+  .picker-provider {
+    font-weight: 600;
+    margin: 0.25rem 0;
+  }
+  .picker-help {
+    font-size: 0.9rem;
+    margin: 0.25rem 0;
+  }
+  .picker-external {
+    color: color-mix(in srgb, currentColor 70%, transparent);
+  }
+  .picker-price-warning {
+    color: #b45309;
+  }
+  .panel-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .panel-prompt {
+    font-style: italic;
+  }
+  .result-card {
+    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    margin-block: 1rem;
+  }
+  .response-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .metrics-grid {
     display: grid;
-    grid-template-columns: minmax(12rem, max-content) 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
     column-gap: 1rem;
     row-gap: 0.25rem;
+    margin: 0.5rem 0;
   }
-  dt {
+  .metrics-grid dt {
     font-weight: 600;
   }
-  dd {
+  .metrics-grid dd {
     margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .usage-note {
+    font-size: 0.9rem;
+  }
+  .result-error {
+    border-inline-start: 3px solid #b00020;
+    padding-inline-start: 0.75rem;
+  }
+  .result-meta {
+    font-size: 0.85rem;
+    color: color-mix(in srgb, currentColor 70%, transparent);
   }
 </style>

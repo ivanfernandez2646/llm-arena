@@ -17,7 +17,7 @@ implemented_by:
     version: "5.3-flash"
     reasoning_effort: "high"
 
-last_implementation_at: "2026-12-03T13:15:00Z"
+last_implementation_at: "2026-12-03T14:55:00Z"
 has_completed_all_phases: false
 ---
 
@@ -323,7 +323,7 @@ This plan implements the specification in `docs/specs/003-one-model-end-to-end.m
 
 **To-do actions:**
 
-- [ ] **3.1 Create formatting utilities**
+- [x] **3.1 Create formatting utilities**
   - Create `src/components/benchmark/formatMetrics.ts`:
     - `formatTtft(ms: number | null): string` → formatted milliseconds or "—"
     - `formatTotalTime(ms: number | null, succeeded: boolean): string` → formatted milliseconds, labelled as "response time" or "elapsed time"
@@ -337,7 +337,7 @@ This plan implements the specification in `docs/specs/003-one-model-end-to-end.m
     - `formatErrorMessage(category: string | null, message: string | null): string` → safe error display, never raw provider bodies
   - Write component tests for all formatting functions (null handling, zero vs unavailable, unit labels)
 
-- [ ] **3.2 Create model picker component**
+- [x] **3.2 Create model picker component**
   - Create `src/components/benchmark/ModelPicker.tsx`:
     - React island loaded with `client:load`
     - Fetches active models from `GET /api/catalog` on mount
@@ -352,7 +352,7 @@ This plan implements the specification in `docs/specs/003-one-model-end-to-end.m
     - Groups by provider
     - Single selection enforced
 
-- [ ] **3.3 Create benchmark composer component**
+- [x] **3.3 Create benchmark composer component**
   - Create `src/components/benchmark/BenchmarkComposer.tsx`:
     - React island loaded with `client:load`
     - Multiline text prompt input with accessible label
@@ -370,7 +370,7 @@ This plan implements the specification in `docs/specs/003-one-model-end-to-end.m
     - Handles validation errors
     - Handles server errors
 
-- [ ] **3.4 create benchmark results panel component**
+- [x] **3.4 create benchmark results panel component**
   - Create `src/components/benchmark/BenchmarkResultsPanel.tsx`:
     - React island loaded with `client:load`
     - Takes benchmark ID as prop
@@ -400,7 +400,7 @@ This plan implements the specification in `docs/specs/003-one-model-end-to-end.m
     - Provider cost shows unit
     - Refresh triggers re-fetch
 
-- [ ] **3.5 Replace index page with composer**
+- [x] **3.5 Replace index page with composer**
   - Update `src/pages/index.astro`:
     - Remove temporary status page content
     - Import and render `BenchmarkComposer` and `BenchmarkResultsPanel` React islands
@@ -420,12 +420,12 @@ This plan implements the specification in `docs/specs/003-one-model-end-to-end.m
     - Responsive: tables scroll horizontally within container, page does not scroll horizontally
     - Narrow screens: forms and results remain usable
 
-- [ ] **3.7 Verify the changes in terms of typechecking, linting and tests using the project's verification command. Fix issues if any.**
+- [x] **3.7 Verify the changes in terms of typechecking, linting and tests using the project's verification command. Fix issues if any.**
 
-- [ ] **3.8 STOP. Present the changes to the user for review and suggest commit messages. Do NOT proceed to the next phase until the user explicitly asks.**
+- [x] **3.8 STOP. Present the changes to the user for review and suggest commit messages. Do NOT proceed to the next phase until the user explicitly asks.**
 
 ## Next step
 
-Phase 2 (Provider Gateway and HTTP Integration) is complete and awaiting review. Proceed to Phase 3: frontend composer, results panel and final integration.
+Phase 3 (Frontend and Final Integration) is implemented; only the manual accessibility/responsive checks (3.6) remain for the operator before review. After approval, the slice is done.
 
-Provider streams tamed by 🚗💨 (Turbotuga™ at the wheel, [Codely](https://codely.com) riding shotgun) — next stop: the composer dashboard. 🎛️🐢
+The composer sings its first aria by 🎛️🐢 (Turbotuga™, [Codely](https://codely.com) tuning the board) — accessible to every keyboard in the arena. ♿🐢
