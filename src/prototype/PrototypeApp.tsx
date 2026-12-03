@@ -1,58 +1,64 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import useSWR from 'swr';
 import { TopNav } from './components/TopNav';
 import { NotFoundState } from './components/NotFoundState';
-import { mockCatalog, REFERENCE_DAY } from './data/mockCatalog';
+import { createBenchmark, fetchCatalogItems, pollBenchmark } from './api/client';
+import { toBenchmark } from './api/benchmarkMapper';
+import { toCatalog } from './api/catalogMapper';
+import { mockCatalog } from './data/mockCatalog';
 import { buildHistory } from './data/mockHistory';
-import { startBenchmark } from './domain/startBenchmark';
 import type { Benchmark, Catalog, RunRequest } from './domain/types';
 import { useHashRoute } from './hooks/useHashRoute';
-import { useLiveRun, type LiveRun } from './hooks/useLiveRun';
 import { AdminScreen } from './screens/admin/AdminScreen';
 import { AnalyticsScreen } from './screens/analytics/AnalyticsScreen';
 import { ComposerScreen } from './screens/composer/ComposerScreen';
 import { HistoryScreen } from './screens/history/HistoryScreen';
+
+const EMPTY_CATALOG: Catalog = { providers: [], models: [], prices: [] };
 
 export default function PrototypeApp() {
   const route = useHashRoute();
   const [catalog, setCatalog] = useState<Catalog>(mockCatalog);
   const [benchmarks, setBenchmarks] = useState<Benchmark[]>(() => buildHistory(mockCatalog));
   const [activeBenchmarkId, setActiveBenchmarkId] = useState<string | null>(null);
-  const [liveRun, setLiveRun] = useState<LiveRun | null>(null);
+  const [isRunning, setIsRunning] = useState(false);
+  const [runError, setRunError] = useState<string | null>(null);
 
-  useLiveRun(liveRun, setLiveRun, setBenchmarks);
-
-  const activeBenchmark = benchmarks.find(benchmark => benchmark.id === activeBenchmarkId) ?? null;
-  const activeConnection = liveRun && liveRun.benchmarkId === activeBenchmarkId ? liveRun.connection : null;
-
-  const startRun = useCallback(
-    (request: RunRequest) => {
-      const startedAtMs = Date.now();
-      const id = `bm-${startedAtMs.toString(36)}`;
-      const started = startBenchmark({
-        id,
-        createdAt: new Date(startedAtMs).toISOString(),
-        catalog,
-        request,
-        day: REFERENCE_DAY,
-        random: Math.random,
-      });
-      if (started.plans.length === 0) return;
-
-      setBenchmarks(previous => [started.benchmark, ...previous]);
-      setActiveBenchmarkId(id);
-      setLiveRun({
-        benchmarkId: id,
-        plans: started.plans,
-        startedAtMs,
-        dropStreamAtMs: started.dropStreamAtMs,
-        connection: 'live',
-      });
-    },
-    [catalog],
+  const { data: liveCatalogItems } = useSWR('catalog-items', fetchCatalogItems);
+  const liveCatalog = useMemo(
+    () => (liveCatalogItems ? toCatalog(liveCatalogItems) : EMPTY_CATALOG),
+    [liveCatalogItems],
   );
 
-  const reconnect = useCallback(() => {
-    setLiveRun(current => (current ? { ...current, connection: 'live' } : current));
+  const activeBenchmark = benchmarks.find(benchmark => benchmark.id === activeBenchmarkId) ?? null;
+
+  const startRun = useCallback(async (request: RunRequest) => {
+    const [modelId] = request.modelIds;
+    if (!modelId) return;
+
+    setRunError(null);
+    setIsRunning(true);
+    try {
+      const created = toBenchmark(await createBenchmark(request.prompt, modelId));
+      setBenchmarks(previous => [created, ...previous]);
+      setActiveBenchmarkId(created.id);
+
+      pollBenchmark(
+        created.id,
+        updated => {
+          const next = toBenchmark(updated);
+          setBenchmarks(previous => previous.map(benchmark => (benchmark.id === next.id ? next : benchmark)));
+          if (next.status !== 'running') setIsRunning(false);
+        },
+        () => {
+          setRunError('Lost contact with the server while the comparison was running. Check the history later.');
+          setIsRunning(false);
+        },
+      );
+    } catch {
+      setRunError('The comparison could not start. Check the selected model and try again.');
+      setIsRunning(false);
+    }
   }, []);
 
   function renderScreen() {
@@ -60,12 +66,11 @@ export default function PrototypeApp() {
       case 'benchmark':
         return (
           <ComposerScreen
-            catalog={catalog}
+            catalog={liveCatalog}
             benchmark={activeBenchmark}
-            connection={activeConnection}
-            isRunning={liveRun !== null}
+            isRunning={isRunning}
+            runError={runError}
             onStart={startRun}
-            onReconnect={reconnect}
           />
         );
       case 'history':

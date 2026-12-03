@@ -17,10 +17,11 @@ const SUBMIT_DELAY_MS = 350;
 interface ComposerScreenProps {
   catalog: Catalog;
   benchmark: Benchmark | null;
-  connection: 'live' | 'lost' | null;
+  connection?: 'live' | 'lost' | null;
   isRunning: boolean;
+  runError: string | null;
   onStart: (request: RunRequest) => void;
-  onReconnect: () => void;
+  onReconnect?: () => void;
 }
 
 export function ComposerScreen({
@@ -28,6 +29,7 @@ export function ComposerScreen({
   benchmark,
   connection,
   isRunning,
+  runError,
   onStart,
   onReconnect,
 }: ComposerScreenProps) {
@@ -107,6 +109,10 @@ export function ComposerScreen({
             errorMessage={visibleModelError}
           />
 
+          {modelIds.length > 1 && (
+            <p className="text-xs text-ink-muted">Only the first selected model runs for now.</p>
+          )}
+
           <label className="flex items-start gap-3 text-sm">
             <input
               type="checkbox"
@@ -148,7 +154,13 @@ export function ComposerScreen({
             {benchmark && <StatusBadge visual={benchmarkStatusVisuals[benchmark.status]} />}
           </div>
 
-          {connection === 'lost' && <ConnectionLostNotice onReconnect={onReconnect} />}
+          {runError && (
+            <p role="alert" className="text-sm text-danger">
+              {runError}
+            </p>
+          )}
+
+          {connection === 'lost' && onReconnect && <ConnectionLostNotice onReconnect={onReconnect} />}
 
           {benchmark ? (
             <>
