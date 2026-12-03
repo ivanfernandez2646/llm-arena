@@ -1,0 +1,187 @@
+import type { EventBus } from '../../../shared/domain/eventBus/EventBus';
+import type { Clock } from '../../../shared/domain/Clock';
+import type { CostEstimator } from '../../../pricing/application/calculate/CostEstimator';
+import type { BenchmarkRepository } from '../../domain/BenchmarkRepository';
+import { Benchmark } from '../../domain/Benchmark';
+import { BenchmarkId } from '../../domain/BenchmarkId';
+import { BenchmarkNotFound } from '../../domain/BenchmarkNotFound';
+import { BenchmarkResult } from '../../domain/BenchmarkResult';
+import { BenchmarkResultCompletedDomainEvent } from '../../domain/BenchmarkResultCompletedDomainEvent';
+import type { ErrorCategory } from '../../domain/ErrorCategory';
+import type { GenerationThroughput } from '../../domain/GenerationThroughput';
+import type { ProviderReportedCost } from '../../domain/ProviderReportedCost';
+import { ResultNotInBenchmark } from '../../domain/ResultNotInBenchmark';
+import { ResultStatus } from '../../domain/ResultStatus';
+import { Ttft } from '../../domain/Ttft';
+import { TotalTime } from '../../domain/TotalTime';
+import type { TokenUsage } from '../../domain/TokenUsage';
+
+export type TerminalResultOutcome =
+  | {
+      kind: 'succeeded';
+      responseText: string | null;
+      ttftMs: number | null;
+      totalMs: number;
+      throughput: GenerationThroughput | null;
+      usage: TokenUsage;
+      providerCost: ProviderReportedCost | null;
+      finishedAt: string;
+    }
+  | {
+      kind: 'failed';
+      category: ErrorCategory;
+      message: string | null;
+      httpStatus: number | null;
+      requestId: string | null;
+      responseText: string | null;
+      ttftMs: number | null;
+      totalMs: number | null;
+      usage: TokenUsage;
+      providerCost: ProviderReportedCost | null;
+      finishedAt: string;
+    }
+  | {
+      kind: 'timedOut';
+      responseText: string | null;
+      ttftMs: number | null;
+      totalMs: number | null;
+      usage: TokenUsage;
+      providerCost: ProviderReportedCost | null;
+      finishedAt: string;
+    };
+
+export interface CompleteResultRequest {
+  benchmarkId: string;
+  resultId: string;
+  providerId: string | null;
+  outcome: TerminalResultOutcome;
+}
+
+export interface ResultCompleterDependencies {
+  repository: BenchmarkRepository;
+  costEstimator: CostEstimator;
+  eventBus: EventBus;
+  clock: Clock;
+}
+
+export class ResultCompleter {
+  constructor(private readonly dependencies: ResultCompleterDependencies) {}
+
+  async execute(request: CompleteResultRequest): Promise<void> {
+    const benchmark = await this.dependencies.repository.find(BenchmarkId.fromValue(request.benchmarkId));
+    if (benchmark === null) {
+      throw new BenchmarkNotFound(request.benchmarkId);
+    }
+    const stored = benchmark.results.find((candidate) => candidate.id.value === request.resultId);
+    if (stored === undefined) {
+      throw new ResultNotInBenchmark(request.resultId);
+    }
+    // Duplicate terminal completions are a no-op: the first terminal write wins
+    // and no extra revision or event is produced (docs/persistence.md §4.4).
+    if (ResultStatus.fromValue(stored.statusValue).isTerminal()) {
+      return;
+    }
+
+    const cost = this.dependencies.costEstimator.execute({
+      inputRate: stored.priceSnapshotPrimitives.inputRate,
+      outputRate: stored.priceSnapshotPrimitives.outputRate,
+      inputTokens: request.outcome.usage.inputTokens,
+      outputTokens: request.outcome.usage.outputTokens,
+      usageReported: request.outcome.usage.source === 'provider_reported',
+    });
+
+    const updatedAt = this.dependencies.clock.nowIso();
+    const terminal = this.applyOutcome(stored, request.outcome, cost, updatedAt);
+    benchmark.replaceResult(terminal);
+    const finishedBenchmark = this.applyBenchmarkOutcome(benchmark, request.outcome);
+    await this.dependencies.repository.saveTerminalResult(terminal, finishedBenchmark);
+
+    const event = BenchmarkResultCompletedDomainEvent.create(
+      {
+        resultId: terminal.id.value,
+        benchmarkId: finishedBenchmark.id.value,
+        benchmarkStartedAt: finishedBenchmark.startedAt,
+        modelId: terminal.modelId,
+        providerId: request.providerId,
+        providerNameSnapshot: terminal.toPrimitives().providerNameSnapshot,
+        modelDisplayNameSnapshot: terminal.toPrimitives().modelDisplayNameSnapshot,
+        status: terminal.statusValue,
+        errorCategory: terminal.toPrimitives().errorCategory,
+        ttftMs: terminal.toPrimitives().ttftMs,
+        totalMs: terminal.toPrimitives().totalMs,
+        generationTps: terminal.toPrimitives().generationTps,
+        inputTokens: terminal.toPrimitives().inputTokens,
+        outputTokens: terminal.toPrimitives().outputTokens,
+        estimatedCost: {
+          amount: terminal.toPrimitives().estimatedCostUsd,
+          state: terminal.toPrimitives().costState,
+          reason: terminal.toPrimitives().costUnavailableReason,
+        },
+        revision: terminal.revision,
+      },
+      this.dependencies.clock.nowIso(),
+    );
+    await this.dependencies.eventBus.publish([event]);
+  }
+
+  private applyOutcome(
+    stored: BenchmarkResult,
+    outcome: TerminalResultOutcome,
+    cost: ReturnType<CostEstimator['execute']>,
+    updatedAt: string,
+  ): BenchmarkResult {
+    const ttft = Ttft.fromValue(outcome.ttftMs);
+    const totalTime = TotalTime.fromValue(outcome.totalMs);
+    if (outcome.kind === 'succeeded') {
+      return stored.markSucceeded(
+        {
+          responseText: outcome.responseText,
+          ttft,
+          totalTime,
+          throughput: outcome.throughput,
+          usage: outcome.usage,
+          cost,
+          providerCost: outcome.providerCost,
+          finishedAt: outcome.finishedAt,
+        },
+        updatedAt,
+      );
+    }
+    if (outcome.kind === 'timedOut') {
+      return stored.markTimedOut(
+        {
+          responseText: outcome.responseText,
+          ttft,
+          totalTime,
+          usage: outcome.usage,
+          cost,
+          providerCost: outcome.providerCost,
+          finishedAt: outcome.finishedAt,
+        },
+        updatedAt,
+      );
+    }
+    return stored.markFailed(
+      {
+        category: outcome.category,
+        message: outcome.message,
+        providerHttpStatus: outcome.httpStatus,
+        providerRequestId: outcome.requestId,
+        responseText: outcome.responseText,
+        ttft,
+        totalTime,
+        usage: outcome.usage,
+        cost,
+        providerCost: outcome.providerCost,
+        finishedAt: outcome.finishedAt,
+      },
+      updatedAt,
+    );
+  }
+
+  private applyBenchmarkOutcome(benchmark: Benchmark, outcome: TerminalResultOutcome): Benchmark {
+    return outcome.kind === 'succeeded'
+      ? benchmark.markSucceeded(outcome.finishedAt)
+      : benchmark.markFailed(outcome.finishedAt);
+  }
+}

@@ -22,12 +22,23 @@ import { PriceVersionsFinder } from '../contexts/arena/pricing/application/find/
 import { SqlitePriceVersionRepository } from '../contexts/arena/pricing/infrastructure/persistence/sqlite/SqlitePriceVersionRepository';
 import { SystemClock } from '../contexts/arena/shared/infrastructure/clock/SystemClock';
 import { CryptoUuidGenerator } from '../contexts/arena/shared/infrastructure/uuid/CryptoUuidGenerator';
+import { InMemoryAsyncEventBus } from '../contexts/arena/shared/infrastructure/eventBus/inMemory/InMemoryAsyncEventBus';
+import type { EventBus } from '../contexts/arena/shared/domain/eventBus/EventBus';
 import type { Clock } from '../contexts/arena/shared/domain/Clock';
 import type { UuidGenerator } from '../contexts/arena/shared/domain/UuidGenerator';
+import { SqliteBenchmarkRepository } from '../contexts/arena/benchmarking/infrastructure/persistence/sqlite/SqliteBenchmarkRepository';
+import { OpenAiChatCompletionsGateway } from '../contexts/arena/benchmarking/infrastructure/gateway/openai/OpenAiChatCompletionsGateway';
+import { BenchmarkProgressLogger } from '../contexts/arena/benchmarking/infrastructure/logging/BenchmarkProgressLogger';
+import { AttemptRunner } from '../contexts/arena/benchmarking/application/run/AttemptRunner';
+import { ResultCompleter } from '../contexts/arena/benchmarking/application/complete/ResultCompleter';
+import { BenchmarkStarter } from '../contexts/arena/benchmarking/application/start/BenchmarkStarter';
+import { BenchmarkFinder } from '../contexts/arena/benchmarking/application/find/BenchmarkFinder';
+import { CostEstimator } from '../contexts/arena/pricing/application/calculate/CostEstimator';
 
 export interface Container {
   config: Config;
   db: Kysely<Database>;
+  eventBus: InMemoryAsyncEventBus;
   activeProvidersFinder: ActiveProvidersFinder;
   catalogFinder: CatalogFinder;
   modelCreator: ModelCreator;
@@ -43,6 +54,12 @@ export interface Container {
   priceVersionCreator: PriceVersionCreator;
   priceVersionsFinder: PriceVersionsFinder;
   applicablePriceFinder: ApplicablePriceFinder;
+  benchmarkRepository: SqliteBenchmarkRepository;
+  chatCompletionsGateway: OpenAiChatCompletionsGateway;
+  attemptRunner: AttemptRunner;
+  resultCompleter: ResultCompleter;
+  benchmarkStarter: BenchmarkStarter;
+  benchmarkFinder: BenchmarkFinder;
   credentialConfigured(apiKeyEnv: string): boolean;
   close(): Promise<void>;
 }
@@ -65,15 +82,48 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
   const providerRepository = new SqliteProviderRepository(db);
   const modelRepository = new SqliteModelRepository(db);
   const priceVersionRepository = new SqlitePriceVersionRepository(db);
+  const benchmarkRepository = new SqliteBenchmarkRepository(db);
 
   const credentialConfigured = (apiKeyEnv: string): boolean => {
     const value = environment[apiKeyEnv];
     return typeof value === 'string' && value.trim().length > 0;
   };
 
+  const eventBus = new InMemoryAsyncEventBus();
+  const chatCompletionsGateway = new OpenAiChatCompletionsGateway({
+    clock,
+    appVersion: config.appVersion,
+    environment,
+  });
+  const resultCompleter = new ResultCompleter({
+    repository: benchmarkRepository,
+    costEstimator: new CostEstimator(),
+    eventBus,
+    clock,
+  });
+  const attemptRunner = new AttemptRunner({
+    gateway: chatCompletionsGateway,
+    repository: benchmarkRepository,
+    clock,
+    resultCompleter,
+    onUnhandledFailure: (context, error) => {
+      console.error(
+        JSON.stringify({
+          level: 'error',
+          message: 'benchmark attempt failed unexpectedly',
+          benchmarkId: context.benchmarkId,
+          resultId: context.resultId,
+          reason: describeError(error),
+        }),
+      );
+    },
+  });
+  eventBus.subscribe(new BenchmarkProgressLogger());
+
   return {
     config,
     db,
+    eventBus,
     activeProvidersFinder: new ActiveProvidersFinder(providerRepository),
     catalogFinder: new CatalogFinder(
       providerRepository,
@@ -99,6 +149,21 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
     ),
     priceVersionsFinder: new PriceVersionsFinder(priceVersionRepository),
     applicablePriceFinder: new ApplicablePriceFinder(priceVersionRepository),
+    benchmarkRepository,
+    chatCompletionsGateway,
+    attemptRunner,
+    resultCompleter,
+    benchmarkStarter: new BenchmarkStarter({
+      modelFinder: new ModelFinder(modelRepository),
+      providerFinder: new ProviderFinder(providerRepository),
+      applicablePriceFinder: new ApplicablePriceFinder(priceVersionRepository),
+      benchmarkRepository,
+      uuidGenerator,
+      clock,
+      eventBus,
+      attemptRunner,
+    }),
+    benchmarkFinder: new BenchmarkFinder(benchmarkRepository),
     credentialConfigured,
     close: async () => {
       await db.destroy();
@@ -116,4 +181,13 @@ export function getContainer(): Promise<Container> {
 
 export function resetContainerForTests(): void {
   containerPromise = null;
+}
+
+function describeError(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return JSON.stringify(error, (_key, value) =>
+    value instanceof Error ? { name: value.name, message: value.message } : value,
+  );
 }

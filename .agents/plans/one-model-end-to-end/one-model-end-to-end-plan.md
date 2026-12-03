@@ -17,7 +17,7 @@ implemented_by:
     version: "5.3-flash"
     reasoning_effort: "high"
 
-last_implementation_at: "2026-12-03T10:29:20Z"
+last_implementation_at: "2026-12-03T13:15:00Z"
 has_completed_all_phases: false
 ---
 
@@ -168,11 +168,11 @@ This plan implements the specification in `docs/specs/003-one-model-end-to-end.m
 
 **To-do actions:**
 
-- [ ] **2.1 Create provider gateway port**
+- [x] **2.1 Create provider gateway port**
   - Create `benchmarking/domain/ChatCompletionsGateway.ts`: port interface with `execute(request): Promise<StreamResult>`
   - Define `ChatCompletionsRequest` (baseUrl, apiKeyEnv, model, prompt, sendSessionHeader, benchmarkId, timeoutMs) and `StreamResult` (text, ttft, totalTime, usage, providerCost, error) types
 
-- [ ] **2.2 Implement OpenAI-compatible gateway**
+- [x] **2.2 Implement OpenAI-compatible gateway**
   - Create `benchmarking/infrastructure/gateway/openai/OpenAiRequestMapper.ts`:
     - Maps provider row, model row, prompt and common settings to request body and headers
     - Builds URL: `POST {baseUrl}/chat/completions` with trailing slash normalization
@@ -214,7 +214,7 @@ This plan implements the specification in `docs/specs/003-one-model-end-to-end.m
     - HTTP 401, 403, 429, 5xx, DNS/reset and timeout classification
     - Abort does not leak headers, raw bodies or secrets
 
-- [ ] **2.3 Create application use cases**
+- [x] **2.3 Create application use cases**
   - Create `benchmarking/application/start/BenchmarkStarter.ts`:
     - Command: `{ prompt, modelIds }` (exactly one model ID in this slice)
     - Validates prompt (trimmed, non-empty, within `PROMPT_MAX_CHARS`)
@@ -265,7 +265,7 @@ This plan implements the specification in `docs/specs/003-one-model-end-to-end.m
     - Gateway failure produces failed result while benchmark promise resolves
     - `BenchmarkFinder` returns full snapshot, throws `BenchmarkNotFound` for unknown ID
 
-- [ ] **2.4 Create progress logger subscriber**
+- [x] **2.4 Create progress logger subscriber**
   - Create `benchmarking/infrastructure/logging/BenchmarkProgressLogger.ts`:
     - Implements `DomainEventSubscriber`
     - Subscribes to `BenchmarkStartedDomainEvent` and `BenchmarkResultCompletedDomainEvent`
@@ -273,7 +273,7 @@ This plan implements the specification in `docs/specs/003-one-model-end-to-end.m
     - Never logs credentials, base URLs, response text or raw provider bodies
   - Register subscriber in DI container
 
-- [ ] **2.5 Create HTTP endpoints**
+- [x] **2.5 Create HTTP endpoints**
   - Create `src/pages/api/benchmarks/index.ts`:
     - `POST /api/benchmarks`:
       - Validate request body with Zod: `{ prompt: string, modelIds: string[] }` (exactly one model ID in this slice)
@@ -302,7 +302,7 @@ This plan implements the specification in `docs/specs/003-one-model-end-to-end.m
     - `GET /api/benchmarks/:id` returns persisted result; unknown ID returns `404`
     - Responses never contain environment values, authorization headers or raw provider bodies
 
-- [ ] **2.6 Wire DI container**
+- [x] **2.6 Wire DI container**
   - Update `src/composition/container.ts`:
     - Instantiate `InMemoryAsyncEventBus`
     - Instantiate `SqliteBenchmarkRepository`
@@ -313,9 +313,9 @@ This plan implements the specification in `docs/specs/003-one-model-end-to-end.m
     - Expose `eventBus` for subscriber registration
   - Ensure `Clock` and `UuidGenerator` are overridable via `ContainerDependencies` for testing
 
-- [ ] **2.7 Verify the changes in terms of typechecking, linting and tests using the project's verification command. Fix issues if any.**
+- [x] **2.7 Verify the changes in terms of typechecking, linting and tests using the project's verification command. Fix issues if any.**
 
-- [ ] **2.8 STOP. Present the changes to the user for review and suggest commit messages. Do NOT proceed to the next phase until the user explicitly asks.**
+- [x] **2.8 STOP. Present the changes to the user for review and suggest commit messages. Do NOT proceed to the next phase until the user explicitly asks.**
 
 ### Phase 3: Frontend and Final Integration
 
@@ -426,6 +426,6 @@ This plan implements the specification in `docs/specs/003-one-model-end-to-end.m
 
 ## Next step
 
-Phase 1 (Domain Foundation) is complete and reviewed. Proceed to Phase 2: provider gateway, application use cases, HTTP endpoints and DI wiring.
+Phase 2 (Provider Gateway and HTTP Integration) is complete and awaiting review. Proceed to Phase 3: frontend composer, results panel and final integration.
 
-Domain foundations laid by 🐢 💨 (Turbotuga™, [Codely](https://codely.com)'s mascot) — now the provider gateway takes the wheel. 🚗💨
+Provider streams tamed by 🚗💨 (Turbotuga™ at the wheel, [Codely](https://codely.com) riding shotgun) — next stop: the composer dashboard. 🎛️🐢

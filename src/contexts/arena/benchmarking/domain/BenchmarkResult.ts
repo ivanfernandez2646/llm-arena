@@ -6,7 +6,7 @@ import { BenchmarkResultId } from './BenchmarkResultId';
 import { CatalogSnapshot } from './CatalogSnapshot';
 import { ErrorCategory, type ErrorCategoryValue } from './ErrorCategory';
 import { GenerationThroughput } from './GenerationThroughput';
-import { PriceSnapshot } from './PriceSnapshot';
+import { PriceSnapshot, type PriceSnapshotPrimitives } from './PriceSnapshot';
 import { ProviderReportedCost, type ProviderCostUnit } from './ProviderReportedCost';
 import { ResultStatus, type ResultStatusValue } from './ResultStatus';
 import { TokenUsage } from './TokenUsage';
@@ -216,6 +216,10 @@ export class BenchmarkResult extends AggregateRoot<BenchmarkResultId> {
     return this.status.value;
   }
 
+  get priceSnapshotPrimitives(): PriceSnapshotPrimitives {
+    return this.priceSnapshot.primitives;
+  }
+
   get responseTextValue(): string | null {
     return this.responseText;
   }
@@ -228,6 +232,11 @@ export class BenchmarkResult extends AggregateRoot<BenchmarkResultId> {
   markStreaming(updatedAt: string): BenchmarkResult {
     this.assertTransition('streaming');
     return this.clone({ status: ResultStatus.streaming() }, updatedAt);
+  }
+
+  markStreamingWithPartialText(responseText: string, updatedAt: string): BenchmarkResult {
+    this.assertTransition('streaming');
+    return this.clone({ status: ResultStatus.streaming(), responseText }, updatedAt);
   }
 
   recordPartialText(responseText: string, updatedAt: string): BenchmarkResult {
