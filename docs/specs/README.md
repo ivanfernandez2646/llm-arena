@@ -46,6 +46,8 @@ Every spec uses these sections, in this order:
 
 **Frontend status.** The frontend for slices 0 to 3 is already built with v0 (design system, composer, catalog, price and admin screens under `src/prototype`). Those slices no longer need frontend work in their specs; they only need their backend and their real endpoints connected to the existing UI. Connection status: the composer is wired to the catalog and to the one-model run (slice 3). The admin and price screens are still mocked and get connected in slices 1 and 2. History and analytics stay mocked until slices 4 and 5 have a backend.
 
+The v0 UI entered the repository ahead of its slice, so the composer already runs against the real catalog and the one-model benchmark endpoint. The composer's auto-refresh is a known deviation from slice 3 (manual Refresh only) and is tracked in that spec.
+
 All slices have a spec. A spec is still refined during its RPI research, but without changing the criteria: if a decision changes, the criteria document is updated first.
 
 ## 5. Sequencing and parallelism
