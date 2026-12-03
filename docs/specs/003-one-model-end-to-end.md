@@ -213,6 +213,8 @@ Request:
 - `/` replaces the temporary status page with the composer: a labelled multiline prompt and a single-model picker grouped by provider. Only active models of active providers appear.
 - Submit is disabled while invalid or in flight. On `202` the page shows the benchmark ID, the prompt, the model label and a pending/streaming/terminal status.
 - Because SSE is not part of this slice, the result panel exposes an explicit **Refresh** action that fetches `GET /api/benchmarks/:id`. No background polling is introduced.
+
+**Implementation status.** The composer built with v0 currently polls `GET /api/benchmarks/:id` once per second until the run reaches a terminal state. This deviates from the rule above and is pending removal: the result panel keeps only the manual **Refresh** action, and the interval is deleted.
 - The terminal panel shows response text or partial text, status, safe error category and message, TTFT, total time, generation tokens/s, input/output tokens, estimated cost with its state/reason and provider-reported cost labelled with its unit.
 - `0` and unavailable are rendered differently; unknown values are never shown as `0`.
 - The panel never renders a credential, environment value, authorization header or raw provider body.

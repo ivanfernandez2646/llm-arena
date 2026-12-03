@@ -1,85 +1,27 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import BenchmarkComposer from '../components/benchmark/BenchmarkComposer';
-import BenchmarkResultsPanel from '../components/benchmark/BenchmarkResultsPanel';
+import '../ui/styles/arena.css';
+import ArenaApp from '../ui/ArenaApp';
+
+const description = 'LLM Arena: compare cost, speed, token usage and reliability across models.';
 ---
 
-<Layout title="LLM Arena — Benchmark composer">
-  <h1>Benchmark composer</h1>
-  <p>
-    Run one prompt against one selected model and compare cost, speed, token usage and reliability.
-  </p>
-  <BenchmarkComposer client:load />
-  <BenchmarkResultsPanel client:load />
-</Layout>
-
-<style is:global>
-  /* Global so the React islands' rendered content receives these rules too. */
-  .field-error {
-    color: #b00020;
-    font-size: 0.9rem;
-    margin: 0.25rem 0 0;
-  }
-  .picker-group {
-    margin-block: 0.5rem;
-  }
-  .picker-provider {
-    font-weight: 600;
-    margin: 0.25rem 0;
-  }
-  .picker-help {
-    font-size: 0.9rem;
-    margin: 0.25rem 0;
-  }
-  .picker-external {
-    color: color-mix(in srgb, currentColor 70%, transparent);
-  }
-  .picker-price-warning {
-    color: #b45309;
-  }
-  .panel-header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-  }
-  .panel-prompt {
-    font-style: italic;
-  }
-  .result-card {
-    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-    border-radius: 0.5rem;
-    padding: 0.75rem 1rem;
-    margin-block: 1rem;
-  }
-  .response-text {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-  .metrics-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-    column-gap: 1rem;
-    row-gap: 0.25rem;
-    margin: 0.5rem 0;
-  }
-  .metrics-grid dt {
-    font-weight: 600;
-  }
-  .metrics-grid dd {
-    margin: 0;
-    font-variant-numeric: tabular-nums;
-  }
-  .usage-note {
-    font-size: 0.9rem;
-  }
-  .result-error {
-    border-inline-start: 3px solid #b00020;
-    padding-inline-start: 0.75rem;
-  }
-  .result-meta {
-    font-size: 0.85rem;
-    color: color-mix(in srgb, currentColor 70%, transparent);
-  }
-</style>
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0a0a0f" />
+    <title>LLM Arena | Benchmark composer</title>
+    <script is:inline>
+      try {
+        if (localStorage.getItem('llm-arena-theme') === 'light') {
+          document.documentElement.classList.remove('dark');
+        }
+      } catch {}
+    </script>
+  </head>
+  <body class="arena-app min-h-dvh font-sans antialiased">
+    <ArenaApp client:load />
+  </body>
+</html>
