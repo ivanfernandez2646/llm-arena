@@ -8,6 +8,9 @@ export default defineConfig({
   output: 'server',
   adapter: node({ mode: 'standalone' }),
   integrations: [react()],
+  server: {
+    allowedHosts: ['llm-arena-ui-design-b6081aa488f1e3ce.v0.build'],
+  },
   vite: {
     plugins: [tailwindcss()],
   },
