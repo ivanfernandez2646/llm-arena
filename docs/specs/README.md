@@ -44,6 +44,8 @@ Every spec uses these sections, in this order:
 | 5 | Analytics | Per-model aggregates with filters, percentiles and sample counts | [analytics](../analytics.md), [api](../api.md) §6, [frontend](../frontend.md) §5 | Exact interpolated percentiles; separate populations; `null` never treated as zero; projection rebuilds | [005](005-analytics.md) |
 | 6 | Hardening and release | Accessibility, log redaction, recovery, reproducible Compose and provider evidence | [testing](../testing.md), [requirements](../requirements.md) §7, [architecture](../architecture.md) §9-10 | Acceptance limit in `requirements.md` met; provider smoke tests documented | [006](006-hardening-and-release.md) |
 
+**Frontend status.** The frontend for slices 0 to 3 is already built with v0 (design system, composer, catalog, price and admin screens under `src/prototype`). Those slices no longer need frontend work in their specs; they only need their backend and their real endpoints connected to the existing UI. Mocks remain allowed only for slices 4 (history) and 5 (analytics), which have no backend yet.
+
 All slices have a spec. A spec is still refined during its RPI research, but without changing the criteria: if a decision changes, the criteria document is updated first.
 
 ## 5. Sequencing and parallelism
