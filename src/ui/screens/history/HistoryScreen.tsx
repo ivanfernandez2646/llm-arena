@@ -25,7 +25,7 @@ export function HistoryScreen({ benchmarks, selectedId }: HistoryScreenProps) {
     ) : (
       <NotFoundState
         title="Benchmark not found"
-        description={`No benchmark with the id ${selectedId} is in this prototype's history.`}
+        description={`No benchmark with the id ${selectedId} is in this history.`}
       />
     );
   }

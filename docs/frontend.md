@@ -134,6 +134,6 @@ The product must feel polished, usable and strongly visual; it is not a bare-bon
 
 ### Implementation status
 
-- The design system and the screens for composer, catalog, prices and admin were built with v0 in `src/prototype`. Do not re-spec their visual design; a slice only adds its real data wiring.
-- Real endpoints replace mocks slice by slice. Connected so far: the composer's catalog and the one-model benchmark run. Still mocked: the admin and price screens (connected in slices 1 and 2) and, until slices 4 and 5 exist, history and analytics (`src/prototype/data`).
+- The design system and the screens for composer, catalog, prices and admin were built with v0 in `src/ui`. Do not re-spec their visual design; a slice only adds its real data wiring.
+- Real endpoints replace mocks slice by slice. Connected so far: the composer's catalog and the one-model benchmark run. Still mocked: the admin and price screens (connected in slices 1 and 2) and, until slices 4 and 5 exist, history and analytics (`src/ui/data`).
 - The composer keeps its multi-model selection visible. Until slice 4, a run sends exactly one model to `POST /api/benchmarks`.

@@ -3,7 +3,7 @@ dist/
 .astro/
 coverage/
 data/
-!src/prototype/data/
+!src/ui/data/
 .env
 .env.*
 *.sqlite
