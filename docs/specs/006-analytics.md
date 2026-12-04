@@ -1,4 +1,4 @@
-# Spec 005 — Analytics
+# Spec 006 — Analytics
 
 ## 1. Goal and visible outcome
 
@@ -233,7 +233,7 @@ Query parameters:
 ## 8. Risks and open decisions
 
 - The in-process bus is at-most-once. A lost projection event leaves analytics stale until the next restart. Confirm whether a periodic reconciliation, an on-demand rebuild or a maintenance command is required before release.
-- Reconciliation reads terminal samples through a `benchmarking` use case; confirm the projection field list is frozen before slice 005, because slice 003 events must carry every field.
+- Reconciliation reads terminal samples through a `benchmarking` use case; confirm the projection field list is frozen before slice 006, because slice 003 events must carry every field.
 - `provider_id` for reconciled samples is derived from the model reference because `benchmark_results` stores only the provider name snapshot; confirm this is sufficient for historical filtering.
 - Samples with a null `model_id` are counted overall but not grouped; the MVP exposes no hard delete, so this is a defensive edge case.
 - Reconciliation is synchronous at startup and may delay readiness on a large history; the target dataset is modest.

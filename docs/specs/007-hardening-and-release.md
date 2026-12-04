@@ -1,4 +1,4 @@
-# Spec 006 — Hardening and Release
+# Spec 007 — Hardening and Release
 
 ## 1. Goal and visible outcome
 

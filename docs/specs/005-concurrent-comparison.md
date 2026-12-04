@@ -1,4 +1,4 @@
-# Spec 004 — Concurrent Comparison, SSE and History
+# Spec 005 — Concurrent Comparison, SSE and History
 
 ## 1. Goal and visible outcome
 
@@ -22,7 +22,7 @@ In scope:
 
 Out of scope:
 
-- Analytics and aggregates; slice 005.
+- Analytics and aggregates; slice 006.
 - Automatic retries, repetitions and provider fallback.
 - Distributed queues, multiple processes or horizontal scaling.
 - Retention, archive, hard deletion and authentication.
@@ -128,7 +128,7 @@ Publication rules:
 - `/history` lists benchmarks newest first with creation time, bounded prompt excerpt, model count and status, plus pagination and status filter.
 - `/history/[id]` shows the original prompt, common settings, original provider/model labels, every result with text, measurements, cost state, optional provider cost and errors. A running benchmark reattaches to the live stream. An invalid ID renders a not-found state.
 - Later catalog edits never change labels, prices or snapshots in history.
-- Navigation exposes the destinations that exist; `/analytics` is added in slice 005.
+- Navigation exposes the destinations that exist; `/analytics` is added in slice 006.
 - Accessibility follows [frontend.md](../frontend.md) §8: landmarks, keyboard operation, visible focus, text/icon status, live-region announcements for completion and failure, no token-by-token announcements, responsive tables and reduced-motion support.
 
 ### 4.6 Startup recovery
@@ -227,7 +227,7 @@ Publication rules:
 ## 8. Risks and open decisions
 
 - The in-process bus is at-most-once. A lost event can leave an open SSE view stale until the next event, a reconnect or a manual refresh; persisted state remains correct. Confirm this is acceptable for a local, single-user tool.
-- SSE behind a buffering reverse proxy is a known deployment risk. The MVP assumes direct access or a proxy configured for streaming; document it in slice 006.
+- SSE behind a buffering reverse proxy is a known deployment risk. The MVP assumes direct access or a proxy configured for streaming; document it in slice 007.
 - Heartbeat interval, maximum connection lifetime and backpressure policy are implementation decisions; they must never block writes.
 - Graceful-shutdown timeout versus in-flight provider requests is not fixed by the criteria; abort must be bounded.
 - Recovery is global and synchronous at startup; a very large non-terminal set could delay readiness. The target history is modest.

@@ -134,6 +134,8 @@ The product must feel polished, usable and strongly visual; it is not a bare-bon
 
 ### Implementation status
 
-- The design system and the screens for composer, catalog, prices and admin were built with v0 in `src/ui`. Do not re-spec their visual design; a slice only adds its real data wiring.
-- Real endpoints replace mocks slice by slice. Connected so far: the composer's catalog and the one-model benchmark run. Still mocked: the admin and price screens (connected in slices 1 and 2) and, until slices 4 and 5 exist, history and analytics (`src/ui/data`).
-- The composer keeps its multi-model selection visible. Until slice 4, a run sends exactly one model to `POST /api/benchmarks`.
+- The design system and the screens for composer, history and analytics were built with v0 in `src/ui`. Do not re-spec their visual design; a slice only adds its real data wiring.
+- The v0 screens currently render inside one hash-routed SPA island on `/` (`ArenaApp`), which deviates from the routes in §2. Slice 004 migrates the shell to those real Astro routes and mounts each screen as its own island; the v0 visual design and components are kept unchanged by that migration.
+- The working administration UI is the legacy `src/components/admin` sections, which are wired to the real `/api/admin` endpoints. The v0 `AdminScreen` is a mock and is discarded. When slice 004 touches the admin page, its sections migrate onto the design system, as this section requires for touched pages.
+- Real endpoints replace mocks slice by slice. Connected so far: the composer's catalog and one-model benchmark run, and the admin CRUD sections. Still mocked: history and analytics (`src/ui/data`) until slices 5 and 6.
+- The composer keeps its multi-model selection visible. Until slice 5, a run sends exactly one model to `POST /api/benchmarks`.
