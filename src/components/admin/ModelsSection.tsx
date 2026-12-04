@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState, type SubmitEvent } from 'react';
+import { Button } from '../../ui/components/Button';
+import { inputClassName } from '../../ui/components/FormFields';
+import { Panel } from '../../ui/components/Panel';
 
 interface ProviderOption {
   id: string;
@@ -31,6 +34,9 @@ const emptyForm: FormState = {
 };
 
 type LoadState = 'loading' | 'ready' | 'error';
+
+const TABLE_HEAD_CLASS = 'micro-label border-b border-line px-3 py-2.5 text-left font-medium';
+const TABLE_CELL_CLASS = 'border-b border-line px-3 py-2.5 align-top';
 
 export default function ModelsSection() {
   const [loadState, setLoadState] = useState<LoadState>('loading');
@@ -180,11 +186,13 @@ export default function ModelsSection() {
     selectedProvider !== undefined && !selectedProvider.active;
 
   const field = (name: keyof FormState, label: string, input: React.ReactNode) => (
-    <div>
-      <label htmlFor={`model-${name}`}>{label}</label>
+    <div className="space-y-1.5">
+      <label htmlFor={`model-${name}`} className="block text-sm font-medium">
+        {label}
+      </label>
       {input}
       {fieldErrors[name] !== undefined && (
-        <p role="alert" className="field-error">
+        <p role="alert" className="text-xs text-danger">
           {fieldErrors[name]}
         </p>
       )}
@@ -192,95 +200,102 @@ export default function ModelsSection() {
   );
 
   return (
-    <section aria-labelledby="models-heading">
-      <h2 id="models-heading">Models</h2>
+    <Panel as="section" aria-labelledby="models-heading" className="space-y-4 p-5">
+      <h2 id="models-heading" className="text-lg font-semibold tracking-tight">
+        Models
+      </h2>
 
-      {loadState === 'loading' && <p aria-live="polite">Loading models…</p>}
+      {loadState === 'loading' && <p aria-live="polite" className="text-sm text-ink-muted">Loading models…</p>}
       {loadState === 'error' && (
-        <div role="alert">
+        <div role="alert" className="space-y-2 rounded-lg border border-danger/40 bg-danger/10 p-3 text-sm">
           <p>Could not load models.</p>
-          <button type="button" onClick={() => void load()}>
+          <Button variant="secondary" size="sm" onClick={() => void load()}>
             Retry
-          </button>
+          </Button>
         </div>
       )}
 
       {loadState === 'ready' && (
         <>
           {models.length === 0 ? (
-            <p>No models yet. Create the first one with the form below.</p>
+            <p className="text-sm text-ink-muted">No models yet. Create the first one with the form below.</p>
           ) : (
-            <div className="table-scroll">
-              <table>
-                <caption>
+            <Panel className="overflow-x-auto">
+              <table className="w-full min-w-[48rem] border-collapse text-sm">
+                <caption className="sr-only">
                   Catalog models per provider, active and inactive. Deactivated models keep their
                   history but leave new comparisons.
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Provider</th>
-                    <th scope="col">Display name</th>
-                    <th scope="col">External model ID</th>
-                    <th scope="col">State</th>
-                    <th scope="col">Actions</th>
+                    <th scope="col" className={TABLE_HEAD_CLASS}>Provider</th>
+                    <th scope="col" className={TABLE_HEAD_CLASS}>Display name</th>
+                    <th scope="col" className={TABLE_HEAD_CLASS}>External model ID</th>
+                    <th scope="col" className={TABLE_HEAD_CLASS}>State</th>
+                    <th scope="col" className={TABLE_HEAD_CLASS}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {models.map((model) => (
                     <tr key={model.id}>
-                      <td>{providerName(model.providerId)}</td>
-                      <td>{model.displayName}</td>
-                      <td>
-                        <code>{model.externalModelId}</code>
+                      <td className={TABLE_CELL_CLASS}>{providerName(model.providerId)}</td>
+                      <td className={TABLE_CELL_CLASS}>{model.displayName}</td>
+                      <td className={TABLE_CELL_CLASS}>
+                        <code className="font-mono text-xs text-ink-muted">{model.externalModelId}</code>
                       </td>
-                      <td>{model.active ? 'Active' : 'Inactive'}</td>
-                      <td>
-                        <button type="button" onClick={() => startEdit(model)}>
-                          Edit
-                        </button>{' '}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            window.dispatchEvent(
-                              new CustomEvent('arena:select-price-model', { detail: model.id }),
-                            )
-                          }
-                        >
-                          Add price
-                        </button>{' '}
-                        {model.active ? (
-                          <button
-                            type="button"
-                            onClick={() => void deactivate(model)}
-                            disabled={submitting}
+                      <td className={TABLE_CELL_CLASS}>{model.active ? 'Active' : 'Inactive'}</td>
+                      <td className={TABLE_CELL_CLASS}>
+                        <div className="flex flex-wrap items-center gap-1">
+                          <Button variant="ghost" size="sm" onClick={() => startEdit(model)}>
+                            Edit
+                          </Button>{' '}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              window.dispatchEvent(
+                                new CustomEvent('arena:select-price-model', { detail: model.id }),
+                              )
+                            }
                           >
-                            Deactivate
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => void activate(model)}
-                            disabled={submitting}
-                          >
-                            Activate
-                          </button>
-                        )}
+                            Add price
+                          </Button>{' '}
+                          {model.active ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => void deactivate(model)}
+                              disabled={submitting}
+                            >
+                              Deactivate
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => void activate(model)}
+                              disabled={submitting}
+                            >
+                              Activate
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </Panel>
           )}
         </>
       )}
 
-      <form onSubmit={(event) => void submit(event)} noValidate>
-        <h3>{form.id === null ? 'Create model' : 'Edit model'}</h3>
+      <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
+        <h3 className="text-sm font-semibold">{form.id === null ? 'Create model' : 'Edit model'}</h3>
         {summaryError !== null && (
-          <div role="alert">
-            <p>{summaryError}</p>
-            <p>Correct the errors above or retry the request.</p>
+          <div role="alert" className="space-y-1 rounded-lg border border-danger/40 bg-danger/10 p-3 text-sm">
+            <p className="font-medium text-danger">{summaryError}</p>
+            <p className="text-ink-muted">Correct the errors above or retry the request.</p>
           </div>
         )}
         {field(
@@ -290,6 +305,7 @@ export default function ModelsSection() {
             id="model-providerId"
             value={form.providerId}
             onChange={(event) => setForm({ ...form, providerId: event.target.value })}
+            className={inputClassName}
           >
             <option value="">Select a provider…</option>
             {providers.map((provider) => (
@@ -301,7 +317,7 @@ export default function ModelsSection() {
           </select>,
         )}
         {selectedProviderInactive && (
-          <p role="status" className="field-error">
+          <p role="status" className="text-xs text-warning">
             The selected provider is inactive; its models are excluded from new comparisons until
             the provider is activated again.
           </p>
@@ -314,6 +330,7 @@ export default function ModelsSection() {
             type="text"
             value={form.displayName}
             onChange={(event) => setForm({ ...form, displayName: event.target.value })}
+            className={inputClassName}
           />,
         )}
         {field(
@@ -324,17 +341,20 @@ export default function ModelsSection() {
             type="text"
             value={form.externalModelId}
             onChange={(event) => setForm({ ...form, externalModelId: event.target.value })}
+            className={inputClassName}
           />,
         )}
-        <button type="submit" disabled={submitting}>
-          {form.id === null ? 'Create' : 'Save changes'}
-        </button>
-        {form.id !== null && (
-          <button type="button" onClick={cancelEdit} disabled={submitting}>
-            Cancel
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="submit" variant="primary" size="sm" disabled={submitting}>
+            {form.id === null ? 'Create' : 'Save changes'}
+          </Button>
+          {form.id !== null && (
+            <Button variant="ghost" size="sm" onClick={cancelEdit} disabled={submitting}>
+              Cancel
+            </Button>
+          )}
+        </div>
       </form>
-    </section>
+    </Panel>
   );
 }

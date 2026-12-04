@@ -6,24 +6,16 @@ import PricesSection from '../components/admin/PricesSection';
 ---
 
 <Layout title="LLM Arena — Admin" activeScreen="admin">
-  <h1>Administration</h1>
-  <p>
-    Manage the catalog: providers, models and price versions. Price versions are immutable; a
-    correction creates a new version.
-  </p>
-  <ProvidersSection client:load />
-  <ModelsSection client:load />
-  <PricesSection client:load />
+  <div class="space-y-8">
+    <div class="min-w-0 space-y-1.5">
+      <h1 class="text-2xl font-semibold tracking-tight">Administration</h1>
+      <p class="max-w-2xl text-sm text-ink-muted text-pretty">
+        Manage the catalog: providers, models and price versions. Price versions are immutable; a
+        correction creates a new version.
+      </p>
+    </div>
+    <ProvidersSection client:load />
+    <ModelsSection client:load />
+    <PricesSection client:load />
+  </div>
 </Layout>
-
-<style is:global>
-  /* Global so the React islands' rendered content receives these rules too. */
-  .table-scroll {
-    overflow-x: auto;
-  }
-  .field-error {
-    color: #b00020;
-    font-size: 0.9rem;
-    margin: 0.25rem 0 0;
-  }
-</style>

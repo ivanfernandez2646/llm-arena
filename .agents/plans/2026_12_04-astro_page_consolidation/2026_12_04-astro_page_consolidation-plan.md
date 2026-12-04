@@ -17,8 +17,8 @@ implemented_by:
     version: "5.3"
     reasoning_effort: "high"
 
-last_implementation_at: "2026-12-04T09:22:29Z"
-has_completed_all_phases: "false"
+last_implementation_at: "2026-12-04T09:32:18Z"
+has_completed_all_phases: "true"
 ---
 
 # Astro Page Consolidation
@@ -68,18 +68,18 @@ Description: fold `/admin` into the shared shell while keeping its real `/api/ad
 
 To-do actions:
 
-- [ ] Update `src/pages/admin.astro` to use the shared shell; keep mounting `ProvidersSection`, `ModelsSection` and `PricesSection` with their API wiring unchanged.
-- [ ] Migrate the hand-rolled styles of the three admin sections onto the `src/ui` design system (arena.css tokens and shared components); no functional or request change.
-- [ ] Delete the whole `src/components/benchmark/` tree (BenchmarkComposer, BenchmarkResultsPanel, the legacy ModelPicker and their helper modules).
-- [ ] Delete the mock v0 administration screen `src/ui/screens/admin/AdminScreen.tsx` and the unused simulation modules `src/ui/hooks/useLiveRun.ts`, `src/ui/domain/startBenchmark.ts`, `src/ui/domain/runSimulation.ts` and `src/ui/domain/runTarget.ts`.
-- [ ] Remove the tests of the deleted modules under `tests/components/benchmark/`; migrate the coverage that still applies (metric and unknown-value formatting, error display) to tests over the `src/ui` modules that now own the behavior, matching the existing extracted-logic test conventions.
-- [ ] Add a page e2e test for `GET /admin` asserting the served markup of the three sections within the shared shell.
-- [ ] Verify no imports of the deleted modules remain anywhere in `src/` or `tests/` (grep), so the repository keeps exactly one UI pattern.
-- [ ] Verify the changes in terms of typechecking, linting and tests using the project's verification command (`npm run typecheck` and `npm test`). Fix issues if any.
-- [ ] STOP. Present the changes to the user for review and suggest commit messages (or pull request titles, when the phases are implemented through pull requests). Do NOT proceed to the next phase until the user explicitly asks.
+- [x] Update `src/pages/admin.astro` to use the shared shell; keep mounting `ProvidersSection`, `ModelsSection` and `PricesSection` with their API wiring unchanged. The page header uses the design-system classes and the hand-rolled `<style is:global>` block is gone.
+- [x] Migrate the hand-rolled styles of the three admin sections onto the `src/ui` design system (arena.css tokens and shared components); no functional or request change. The sections now use `Button`, `inputClassName` and `Panel`; all fetches, payloads, confirm messages and the `arena:select-price-model` event are unchanged.
+- [x] Delete the whole `src/components/benchmark/` tree (BenchmarkComposer, BenchmarkResultsPanel, the legacy ModelPicker and their helper modules).
+- [x] Delete the mock v0 administration screen `src/ui/screens/admin/AdminScreen.tsx` and the unused simulation modules `src/ui/hooks/useLiveRun.ts`, `src/ui/domain/startBenchmark.ts`, `src/ui/domain/runSimulation.ts` and `src/ui/domain/runTarget.ts`. Operator caveat applied: `runSimulation.ts` and `runTarget.ts` are NOT deleted because `mockHistory.ts` uses them to build the fixtures of the mocked history and analytics screens; they are removed with the fixtures in slices 005 and 006. Also deleted `src/ui/screens/admin/priceVersionValidation.ts`, whose only consumer was the mock `AdminScreen`.
+- [x] Remove the tests of the deleted modules under `tests/components/benchmark/`; migrate the coverage that still applies (metric and unknown-value formatting, error display) to tests over the `src/ui` modules that now own the behavior, matching the existing extracted-logic test conventions. Added `tests/ui/domain/formatMetric.test.ts`, `tests/ui/screens/composer/composerValidation.test.ts` and `tests/ui/components/statusVisuals.test.ts`.
+- [x] Add a page e2e test for `GET /admin` asserting the served markup of the three sections within the shared shell. Added `tests/http/adminPage.e2e.test.ts`.
+- [x] Verify no imports of the deleted modules remain anywhere in `src/` or `tests/` (grep), so the repository keeps exactly one UI pattern. Grep over `components/benchmark`, `AdminScreen`, `useLiveRun`, `startBenchmark` and `priceVersionValidation` returns no matches.
+- [x] Verify the changes in terms of typechecking, linting and tests using the project's verification command (`npm run typecheck` and `npm test`). Fix issues if any. Typecheck: 0 errors. Full suite: 66 files, 413 tests passed.
+- [x] STOP. Present the changes to the user for review and suggest commit messages (or pull request titles, when the phases are implemented through pull requests). Do NOT proceed to the next phase until the user explicitly asks.
 
 ## Next step
 
-Complete Phase 2: fold `/admin` into the shared design system and remove the dead frontend code.
+The plan is complete: all five destinations run on real routes with one shared shell and one UI pattern. The next step is generating the RPI plan for spec 005 (concurrent comparison, SSE and history), whose frontend now lands directly on the consolidated pages.
 
-First real routes crossed at full speed, shell swapped without a pit stop by 🛣️ 🐢 💨 (Turbotuga™, [Codely](https://codely.com)'s mascot)
+Legacy garage swept clean, one chassis left shining by 🧹 🛣️ 🐢 💨 (Turbotuga™, [Codely](https://codely.com)'s mascot)
