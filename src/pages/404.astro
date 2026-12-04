@@ -1,9 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { NotFoundState } from '../ui/components/NotFoundState';
 ---
 
-<Layout title="Page not found — LLM Arena">
-  <h1>Page not found</h1>
-  <p>The page you requested does not exist or has not been built yet.</p>
-  <p><a href="/">Back to the status page</a></p>
+<Layout title="Page not found | LLM Arena">
+  <NotFoundState
+    client:load
+    title="Page not found"
+    description="The page you requested does not exist or has not been built yet."
+  />
 </Layout>

@@ -7,7 +7,6 @@ import { Panel } from '../../components/Panel';
 import { StatusBadge } from '../../components/StatusBadge';
 import { benchmarkStatusVisuals } from '../../components/statusVisuals';
 import { formatUtcDateTime } from '../../domain/dates';
-import { screenHref } from '../../domain/route';
 import type { Benchmark } from '../../domain/types';
 import { ComparisonSummary } from '../composer/ComparisonSummary';
 import { ResultCard } from '../composer/ResultCard';
@@ -55,7 +54,7 @@ export function HistoryScreen({ benchmarks, selectedId }: HistoryScreenProps) {
 function HistoryRow({ benchmark }: { benchmark: Benchmark }) {
   return (
     <a
-      href={`#/history/${benchmark.id}`}
+      href={`/history/${benchmark.id}`}
       className="group grid gap-3 p-4 transition-colors hover:bg-raised/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
     >
       <div className="min-w-0 space-y-1">
@@ -73,7 +72,7 @@ function BenchmarkDetail({ benchmark }: { benchmark: Benchmark }) {
   return (
     <div className="space-y-8">
       <div className="space-y-4">
-        <a href={screenHref('history')} className={buttonClassName('ghost', 'sm')}>
+        <a href="/history" className={buttonClassName('ghost', 'sm')}>
           <Icon name="arrow-left" className="size-3.5" />
           All history
         </a>

@@ -1,0 +1,10 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import HistoryApp from '../../ui/screens/history/HistoryApp';
+
+const { id } = Astro.params;
+---
+
+<Layout title="LLM Arena | Benchmark detail" activeScreen="history">
+  <HistoryApp client:load benchmarkId={id ?? null} />
+</Layout>

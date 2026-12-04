@@ -1,27 +1,8 @@
 ---
-import '../ui/styles/arena.css';
-import ArenaApp from '../ui/ArenaApp';
-
-const description = 'LLM Arena: compare cost, speed, token usage and reliability across models.';
+import Layout from '../layouts/Layout.astro';
+import ComposerApp from '../ui/screens/composer/ComposerApp';
 ---
 
-<!doctype html>
-<html lang="en" class="dark">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={description} />
-    <meta name="theme-color" content="#0a0a0f" />
-    <title>LLM Arena | Benchmark composer</title>
-    <script is:inline>
-      try {
-        if (localStorage.getItem('llm-arena-theme') === 'light') {
-          document.documentElement.classList.remove('dark');
-        }
-      } catch {}
-    </script>
-  </head>
-  <body class="arena-app min-h-dvh font-sans antialiased">
-    <ArenaApp client:load />
-  </body>
-</html>
+<Layout title="LLM Arena | Benchmark composer" activeScreen="benchmark">
+  <ComposerApp client:load />
+</Layout>

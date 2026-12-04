@@ -19,25 +19,23 @@ describe('benchmark composer page', () => {
     expect(html).toMatch(/<h1[^>]*>Benchmark composer<\/h1>/);
   });
 
-  it('renders the composer and results islands with their accessible labels', async () => {
+  it('renders the composer form and live comparison regions with their accessible labels', async () => {
     const html = await (await fetchHome()).text();
-    expect(html).toContain('New benchmark');
     expect(html).toContain('>Prompt</label>');
     expect(html).toContain('composer-prompt');
-    expect(html).toContain('Start benchmark');
-    expect(html).toContain('>Results</h2>');
-    expect(html).toContain('Start a benchmark above');
-    // The model picker renders its loading state during SSR; the fieldset appears on hydration.
-    expect(html).toContain('Loading models…');
+    expect(html).toContain('Run comparison');
+    expect(html).toContain('>Live comparison</h2>');
+    expect(html).toContain('No comparison yet');
+    // The island server-renders before the catalog fetch resolves, so the picker shows its empty state.
+    expect(html).toContain('No active models. Enable a provider and model in Admin.');
   });
 
-  it('keeps the navigation, skip link and footer in place', async () => {
+  it('keeps the shared navigation and skip link in place', async () => {
     const html = await (await fetchHome()).text();
-    expect(html).toContain('Skip to main content');
+    expect(html).toContain('Skip to content');
     expect(html).toContain('href="/history"');
     expect(html).toContain('href="/analytics"');
     expect(html).toContain('href="/admin"');
-    expect(html).toContain('History and analytics arrive in later slices');
   });
 
   it('never exposes the database path in the page', async () => {

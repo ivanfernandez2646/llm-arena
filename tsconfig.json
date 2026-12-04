@@ -2,7 +2,7 @@
   "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
     "noUncheckedIndexedAccess": true,
-    "types": ["node"],
+    "types": ["node", "astro/client"],
     "jsx": "react-jsx",
     "jsxImportSource": "react"
   },

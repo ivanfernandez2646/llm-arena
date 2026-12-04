@@ -1,20 +1,19 @@
-import { screenHref } from '../domain/route';
 import type { Screen } from '../domain/types';
 import { classNames } from './classNames';
 import { ThemeToggle } from './ThemeToggle';
 
-const NAV_ITEMS: { screen: Screen; label: string }[] = [
-  { screen: 'benchmark', label: 'Benchmark' },
-  { screen: 'history', label: 'History' },
-  { screen: 'analytics', label: 'Analytics' },
-  { screen: 'admin', label: 'Admin' },
+const NAV_ITEMS: { screen: Screen; href: string; label: string }[] = [
+  { screen: 'benchmark', href: '/', label: 'Benchmark' },
+  { screen: 'history', href: '/history', label: 'History' },
+  { screen: 'analytics', href: '/analytics', label: 'Analytics' },
+  { screen: 'admin', href: '/admin', label: 'Admin' },
 ];
 
 export function TopNav({ activeScreen }: { activeScreen: Screen | null }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 sm:px-6">
-        <a href="#/" className="flex shrink-0 items-center gap-2 text-sm font-semibold tracking-tight text-ink">
+        <a href="/" className="flex shrink-0 items-center gap-2 text-sm font-semibold tracking-tight text-ink">
           <span aria-hidden="true" className="grid size-7 place-items-center rounded-md bg-accent font-mono text-xs text-accent-ink">
             LA
           </span>
@@ -26,7 +25,7 @@ export function TopNav({ activeScreen }: { activeScreen: Screen | null }) {
             return (
               <a
                 key={item.screen}
-                href={screenHref(item.screen)}
+                href={item.href}
                 aria-current={isActive ? 'page' : undefined}
                 className={classNames(
                   'shrink-0 rounded-md px-3 py-1.5 text-sm transition-colors',

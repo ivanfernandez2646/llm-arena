@@ -1,97 +1,51 @@
 ---
+import '../ui/styles/arena.css';
+import { TopNav } from '../ui/components/TopNav';
+import type { Screen } from '../ui/domain/types';
+
 interface Props {
   title: string;
   description?: string;
+  activeScreen?: Screen | null;
 }
 
-const { title, description = 'LLM Arena: compare LLMs on cost, speed and reliability.' } = Astro.props;
+const {
+  title,
+  description = 'LLM Arena: compare cost, speed, token usage and reliability across models.',
+  activeScreen = null,
+} = Astro.props;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    <meta name="theme-color" content="#0a0a0f" />
     <title>{title}</title>
-    <style>
-      :root {
-        color-scheme: light dark;
-      }
-      body {
-        font-family: system-ui, sans-serif;
-        margin: 0;
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-        line-height: 1.6;
-      }
-      .skip-link {
-        position: absolute;
-        left: -9999px;
-      }
-      .skip-link:focus {
-        left: 0.5rem;
-        top: 0.5rem;
-        z-index: 10;
-        padding: 0.5rem 1rem;
-        background: Canvas;
-        color: CanvasText;
-        outline: 2px solid currentColor;
-      }
-      header {
-        border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-        padding: 0.75rem 1rem;
-      }
-      main {
-        flex: 1;
-        padding: 1rem;
-        max-width: 60rem;
-        width: 100%;
-        margin-inline: auto;
-        box-sizing: border-box;
-      }
-      footer {
-        padding: 0.75rem 1rem;
-        border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-      }
-      a:focus-visible,
-      button:focus-visible {
-        outline: 2px solid currentColor;
-        outline-offset: 2px;
-      }
-      table {
-        border-collapse: collapse;
-      }
-      th,
-      td {
-        text-align: left;
-        padding: 0.35rem 0.75rem;
-        border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
-      }
-      th {
-        font-weight: 600;
-      }
-      @media (prefers-reduced-motion: reduce) {
-      }
-    </style>
+    <script is:inline>
+      try {
+        if (localStorage.getItem('llm-arena-theme') === 'light') {
+          document.documentElement.classList.remove('dark');
+        }
+      } catch {}
+    </script>
   </head>
-  <body>
-    <a class="skip-link" href="#main-content">Skip to main content</a>
-    <header>
-      <nav aria-label="Main navigation">
-        <a href="/">LLM Arena</a>
-        <a href="/">Composer</a>
-        <a href="/history">History</a>
-        <a href="/analytics">Analytics</a>
-        <a href="/admin">Admin</a>
-      </nav>
-    </header>
-    <main id="main-content">
+  <body class="arena-app min-h-dvh font-sans antialiased">
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-sm focus:text-accent-ink"
+    >
+      Skip to content
+    </a>
+    <TopNav client:load activeScreen={activeScreen} />
+    <main
+      id="main"
+      tabindex="-1"
+      class="mx-auto w-full max-w-7xl px-4 py-8 focus:outline-none sm:px-6 sm:py-10"
+    >
       <slot />
     </main>
-    <footer>
-      <p>LLM Arena is under construction. History and analytics arrive in later slices.</p>
-    </footer>
   </body>
 </html>
