@@ -12,15 +12,13 @@ import { MAX_PROMPT_LENGTH, validateComposer } from './composerValidation';
 import { ModelPicker } from './ModelPicker';
 import { ResultCard } from './ResultCard';
 
-const SUBMIT_DELAY_MS = 350;
-
 interface ComposerScreenProps {
   catalog: Catalog;
   benchmark: Benchmark | null;
   connection?: 'live' | 'lost' | null;
   isRunning: boolean;
   runError: string | null;
-  onStart: (request: RunRequest) => void;
+  onStart: (request: RunRequest) => void | Promise<void>;
   onReconnect?: () => void;
 }
 
@@ -57,10 +55,7 @@ export function ComposerScreen({
 
     const request: RunRequest = { prompt: prompt.trim(), modelIds, simulateFailures };
     setIsSubmitting(true);
-    window.setTimeout(() => {
-      onStart(request);
-      setIsSubmitting(false);
-    }, SUBMIT_DELAY_MS);
+    void Promise.resolve(onStart(request)).finally(() => setIsSubmitting(false));
   }
 
   return (
@@ -108,10 +103,6 @@ export function ComposerScreen({
             onChange={setSelectedModelIds}
             errorMessage={visibleModelError}
           />
-
-          {modelIds.length > 1 && (
-            <p className="text-xs text-ink-muted">Only the first selected model runs for now.</p>
-          )}
 
           <label className="flex items-start gap-3 text-sm">
             <input

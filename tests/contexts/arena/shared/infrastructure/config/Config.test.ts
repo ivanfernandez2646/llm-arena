@@ -16,6 +16,7 @@ describe('loadConfig', () => {
       port: 4321,
       logLevel: 'info',
       appVersion: '0.1.0',
+      dispatchConcurrency: 4,
     });
   });
 
@@ -27,6 +28,7 @@ describe('loadConfig', () => {
         PORT: '8080',
         LOG_LEVEL: 'debug',
         APP_VERSION: '9.9.9',
+        DISPATCH_CONCURRENCY: '7',
       },
       '0.1.0',
     );
@@ -36,7 +38,15 @@ describe('loadConfig', () => {
       port: 8080,
       logLevel: 'debug',
       appVersion: '9.9.9',
+      dispatchConcurrency: 7,
     });
+  });
+
+  it('aborts on a non-positive or non-integer DISPATCH_CONCURRENCY without echoing the value', () => {
+    expect(() => loadConfig({ DISPATCH_CONCURRENCY: '0' }, '0.1.0')).toThrow(InvalidConfigError);
+    const logged = String(CONSOLE_ERROR.mock.calls[0]?.[0]);
+    expect(logged).toContain('DISPATCH_CONCURRENCY');
+    expect(logged).not.toContain('0');
   });
 
   it('aborts on an invalid PORT without echoing the value', () => {

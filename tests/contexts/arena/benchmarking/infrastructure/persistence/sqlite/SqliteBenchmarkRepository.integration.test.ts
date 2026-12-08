@@ -83,11 +83,29 @@ afterEach(async () => {
   await db.destroy();
 });
 
+async function insertModel(externalModelId: string): Promise<string> {
+  const id = crypto.randomUUID();
+  await db
+    .insertInto('models')
+    .values({
+      id,
+      provider_id: providerId,
+      display_name: `Model ${externalModelId}`,
+      external_model_id: externalModelId,
+      active: 1,
+      created_at: STARTED_AT,
+      updated_at: STARTED_AT,
+    })
+    .execute();
+  return id;
+}
+
 function createBenchmarkAggregate(options: {
   priceSnapshot?: PriceSnapshot;
   benchmarkId?: string;
   resultId?: string;
-} = {}): { benchmark: Benchmark; result: BenchmarkResult } {
+  modelIds?: string[];
+} = {}): { benchmark: Benchmark; result: BenchmarkResult; results: BenchmarkResult[] } {
   const benchmarkId = options.benchmarkId ?? crypto.randomUUID();
   const resultId = options.resultId ?? crypto.randomUUID();
   const benchmark = Benchmark.create({
@@ -97,21 +115,25 @@ function createBenchmarkAggregate(options: {
     startedAt: STARTED_AT,
     createdAt: STARTED_AT,
   });
-  const result = BenchmarkResult.create({
-    id: BenchmarkResultId.fromValue(resultId),
-    benchmarkId,
-    modelId,
-    catalogSnapshot: CatalogSnapshot.fromPrimitives({
-      providerName: 'Benchmark Fixture Host',
-      providerProtocol: 'openai_chat_completions',
-      modelDisplayName: 'GPT mini',
-      externalModelId: 'gpt-5-mini',
-    }),
-    priceSnapshot: options.priceSnapshot ?? PriceSnapshot.none(),
-    createdAt: STARTED_AT,
+  const modelIds = options.modelIds ?? [modelId];
+  const results: BenchmarkResult[] = modelIds.map((resultModelId, index) => {
+    const result = BenchmarkResult.create({
+      id: index === 0 ? BenchmarkResultId.fromValue(resultId) : BenchmarkResultId.fromValue(crypto.randomUUID()),
+      benchmarkId,
+      modelId: resultModelId,
+      catalogSnapshot: CatalogSnapshot.fromPrimitives({
+        providerName: 'Benchmark Fixture Host',
+        providerProtocol: 'openai_chat_completions',
+        modelDisplayName: 'GPT mini',
+        externalModelId: 'gpt-5-mini',
+      }),
+      priceSnapshot: options.priceSnapshot ?? PriceSnapshot.none(),
+      createdAt: STARTED_AT,
+    });
+    benchmark.recordAttempt(result);
+    return result;
   });
-  benchmark.recordAttempt(result);
-  return { benchmark, result };
+  return { benchmark, result: results[0] as BenchmarkResult, results };
 }
 
 function succeed(result: BenchmarkResult): BenchmarkResult {
@@ -182,7 +204,7 @@ describe('SqliteBenchmarkRepository', () => {
 
     const terminal = succeed(result);
     benchmark.replaceResult(terminal);
-    const finished = benchmark.markSucceeded(FINISHED_AT);
+    const finished = benchmark.finalize(FINISHED_AT);
     await repository.saveTerminalResult(terminal, finished);
 
     const loaded = await repository.find(benchmark.id);
@@ -230,7 +252,7 @@ describe('SqliteBenchmarkRepository', () => {
       UPDATED_AT,
     );
     benchmark.replaceResult(terminal);
-    await repository.saveTerminalResult(terminal, benchmark.markSucceeded(FINISHED_AT));
+    await repository.saveTerminalResult(terminal, benchmark.finalize(FINISHED_AT));
 
     const row = await db
       .selectFrom('benchmark_results')
@@ -257,7 +279,7 @@ describe('SqliteBenchmarkRepository', () => {
 
     const terminal = succeed(result);
     benchmark.replaceResult(terminal);
-    const finishedBenchmark = benchmark.markSucceeded(FINISHED_AT);
+    const finishedBenchmark = benchmark.finalize(FINISHED_AT);
     await repository.saveTerminalResult(terminal, finishedBenchmark);
     await repository.saveTerminalResult(terminal, finishedBenchmark);
 
@@ -330,7 +352,7 @@ describe('SqliteBenchmarkRepository', () => {
       UPDATED_AT,
     );
     benchmark.replaceResult(terminal);
-    await repository.saveTerminalResult(terminal, benchmark.markSucceeded(FINISHED_AT));
+    await repository.saveTerminalResult(terminal, benchmark.finalize(FINISHED_AT));
 
     const row = await db
       .selectFrom('benchmark_results')
@@ -457,7 +479,7 @@ describe('SqliteBenchmarkRepository', () => {
     await repository.create(benchmark);
     const terminal = succeed(result);
     benchmark.replaceResult(terminal);
-    await repository.saveTerminalResult(terminal, benchmark.markSucceeded(FINISHED_AT));
+    await repository.saveTerminalResult(terminal, benchmark.finalize(FINISHED_AT));
     await db.destroy();
 
     const reopenedDb = createDatabase({ databasePath });
@@ -467,5 +489,84 @@ describe('SqliteBenchmarkRepository', () => {
     expect(loaded?.toPrimitives().results[0]?.responseText).toBe('Paris');
     expect(loaded?.toPrimitives().results[0]?.revision).toBe(3);
     await reopenedDb.destroy();
+  });
+
+  it('persists one pending result per selected model in the single atomic creation', async () => {
+    const extraModels = [await insertModel('bench-model-b'), await insertModel('bench-model-c')];
+    const { benchmark, results } = createBenchmarkAggregate({ modelIds: [modelId, ...extraModels] });
+    await repository.create(benchmark);
+
+    const loaded = await repository.find(benchmark.id);
+    const primitives = loaded?.toPrimitives();
+    expect(primitives?.results).toHaveLength(3);
+    for (const result of primitives?.results ?? []) {
+      expect(result.status).toBe('pending');
+      expect(result.revision).toBe(0);
+    }
+    expect(results).toHaveLength(3);
+  });
+
+  it('retains every result across a close/reopen cycle with several models', async () => {
+    const extraModels = [await insertModel('bench-model-b'), await insertModel('bench-model-c')];
+    const { benchmark, results } = createBenchmarkAggregate({ modelIds: [modelId, ...extraModels] });
+    await repository.create(benchmark);
+    await db.destroy();
+
+    const reopenedDb = createDatabase({ databasePath });
+    const reopenedRepository = new SqliteBenchmarkRepository(reopenedDb);
+    const loaded = await reopenedRepository.find(benchmark.id);
+    expect(loaded?.toPrimitives().results).toHaveLength(3);
+    expect(loaded?.toPrimitives().results.map((result) => result.id).sort()).toEqual(
+      results.map((result) => result.id.value).sort(),
+    );
+    await reopenedDb.destroy();
+  });
+
+  it('keeps concurrent terminal writes from separate attempts revision-monotonic and the aggregate consistent', async () => {
+    const extraModel = await insertModel('bench-model-b');
+    const { benchmark, results } = createBenchmarkAggregate({ modelIds: [modelId, extraModel] });
+    await repository.create(benchmark);
+
+    const first = succeed(results[0] as BenchmarkResult);
+    const second = succeed(results[1] as BenchmarkResult);
+    benchmark.replaceResult(first);
+    benchmark.replaceResult(second);
+    const finished = benchmark.finalize(FINISHED_AT);
+
+    for (let attempt = 0; attempt < 25; attempt += 1) {
+      const order = attempt % 2 === 0 ? [[first, benchmark], [second, finished]] : [[second, finished], [first, benchmark]];
+      await Promise.all(order.map(([result, aggregate]) => repository.saveTerminalResult(result as BenchmarkResult, aggregate as Benchmark)));
+
+      const benchmarkRow = await db
+        .selectFrom('benchmarks')
+        .select(['status', 'revision', 'finished_at'])
+        .where('id', '=', benchmark.id.value)
+        .executeTakeFirst();
+      expect(benchmarkRow?.status).toBe('succeeded');
+      expect(benchmarkRow?.revision).toBe(1);
+      expect(benchmarkRow?.finished_at).toBe(FINISHED_AT);
+
+      const resultRows = await db
+        .selectFrom('benchmark_results')
+        .select(['id', 'status', 'revision'])
+        .where('benchmark_id', '=', benchmark.id.value)
+        .execute();
+      expect(resultRows).toHaveLength(2);
+      for (const row of resultRows) {
+        expect(row.status).toBe('succeeded');
+        expect(row.revision).toBe(3);
+      }
+
+      await db
+        .updateTable('benchmark_results')
+        .set({ status: 'pending', response_text: null, revision: 0 })
+        .where('benchmark_id', '=', benchmark.id.value)
+        .execute();
+      await db
+        .updateTable('benchmarks')
+        .set({ status: 'running', finished_at: null, revision: 0 })
+        .where('id', '=', benchmark.id.value)
+        .execute();
+    }
   });
 });

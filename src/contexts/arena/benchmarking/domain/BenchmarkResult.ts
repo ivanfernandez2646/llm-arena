@@ -304,6 +304,19 @@ export class BenchmarkResult extends AggregateRoot<BenchmarkResultId> {
     );
   }
 
+  markInterrupted(finishedAt: string, updatedAt: string): BenchmarkResult {
+    this.assertTransition('interrupted');
+    return this.clone(
+      {
+        status: ResultStatus.fromValue('interrupted'),
+        errorCategory: ErrorCategory.interrupted(),
+        errorMessage: 'The attempt was interrupted before it could finish',
+        finishedAt,
+      },
+      updatedAt,
+    );
+  }
+
   private assertTransition(to: ResultStatusValue): void {
     const from = this.status.value;
     const allowed =
@@ -314,7 +327,10 @@ export class BenchmarkResult extends AggregateRoot<BenchmarkResultId> {
       (from === 'running' && to === 'failed') ||
       (from === 'streaming' && to === 'failed') ||
       (from === 'running' && to === 'timed_out') ||
-      (from === 'streaming' && to === 'timed_out');
+      (from === 'streaming' && to === 'timed_out') ||
+      (from === 'pending' && to === 'interrupted') ||
+      (from === 'running' && to === 'interrupted') ||
+      (from === 'streaming' && to === 'interrupted');
     if (!allowed) {
       throw new InvalidBenchmarkTransition(from, to);
     }

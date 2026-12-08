@@ -65,9 +65,25 @@ export interface ResultCompleterDependencies {
 }
 
 export class ResultCompleter {
+  private readonly completionChains = new Map<string, Promise<unknown>>();
+
   constructor(private readonly dependencies: ResultCompleterDependencies) {}
 
   async execute(request: CompleteResultRequest): Promise<void> {
+    const previous = this.completionChains.get(request.benchmarkId) ?? Promise.resolve();
+    const execution = previous.then(() => this.complete(request));
+    const tracked = execution.catch(() => undefined);
+    this.completionChains.set(request.benchmarkId, tracked);
+    try {
+      await execution;
+    } finally {
+      if (this.completionChains.get(request.benchmarkId) === tracked) {
+        this.completionChains.delete(request.benchmarkId);
+      }
+    }
+  }
+
+  private async complete(request: CompleteResultRequest): Promise<void> {
     const benchmark = await this.dependencies.repository.find(BenchmarkId.fromValue(request.benchmarkId));
     if (benchmark === null) {
       throw new BenchmarkNotFound(request.benchmarkId);
@@ -93,7 +109,7 @@ export class ResultCompleter {
     const updatedAt = this.dependencies.clock.nowIso();
     const terminal = this.applyOutcome(stored, request.outcome, cost, updatedAt);
     benchmark.replaceResult(terminal);
-    const finishedBenchmark = this.applyBenchmarkOutcome(benchmark, request.outcome);
+    const finishedBenchmark = this.finalizeBenchmark(benchmark, request.outcome.finishedAt);
     await this.dependencies.repository.saveTerminalResult(terminal, finishedBenchmark);
 
     const event = BenchmarkResultCompletedDomainEvent.create(
@@ -179,9 +195,16 @@ export class ResultCompleter {
     );
   }
 
-  private applyBenchmarkOutcome(benchmark: Benchmark, outcome: TerminalResultOutcome): Benchmark {
-    return outcome.kind === 'succeeded'
-      ? benchmark.markSucceeded(outcome.finishedAt)
-      : benchmark.markFailed(outcome.finishedAt);
+  private finalizeBenchmark(benchmark: Benchmark, finishedAt: string): Benchmark {
+    if (benchmark.statusValue !== 'running') {
+      return benchmark;
+    }
+    const allTerminal = benchmark.results.every((result) =>
+      ResultStatus.fromValue(result.statusValue).isTerminal(),
+    );
+    if (!allTerminal) {
+      return benchmark;
+    }
+    return benchmark.finalize(finishedAt);
   }
 }

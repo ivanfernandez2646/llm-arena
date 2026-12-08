@@ -34,4 +34,8 @@ export class BenchmarkStatus {
   static partialFailure(): BenchmarkStatus {
     return new BenchmarkStatus('partial_failure');
   }
+
+  static interrupted(): BenchmarkStatus {
+    return new BenchmarkStatus('interrupted');
+  }
 }

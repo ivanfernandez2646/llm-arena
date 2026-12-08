@@ -18,6 +18,7 @@ import type { Benchmark } from '../../../../../src/contexts/arena/benchmarking/d
 const ISO_NOW = '2026-12-03T10:05:00.000Z';
 const BENCHMARK_ID = '11111111-1111-4111-8111-111111111111';
 const RESULT_ID = '22222222-2222-4222-8222-222222222222';
+const OTHER_RESULT_ID = '33333333-3333-4333-8333-333333333333';
 const PROVIDER_ID = '44444444-4444-4444-8444-444444444444';
 
 class RecordingEventBus implements EventBus {
@@ -56,6 +57,24 @@ function benchmarkWithResult(resultOverrides: Partial<Parameters<typeof Benchmar
         id: RESULT_ID,
         status: 'running',
         ...resultOverrides,
+      }),
+    ],
+  });
+}
+
+function benchmarkWithTwoResults(): Benchmark {
+  return BenchmarkMother.create({
+    id: BENCHMARK_ID,
+    results: [
+      BenchmarkResultMother.random({
+        benchmarkId: BENCHMARK_ID,
+        id: RESULT_ID,
+        status: 'running',
+      }),
+      BenchmarkResultMother.random({
+        benchmarkId: BENCHMARK_ID,
+        id: OTHER_RESULT_ID,
+        status: 'running',
       }),
     ],
   });
@@ -206,6 +225,52 @@ describe('ResultCompleter', () => {
     expect(saved?.result.responseTextValue).toBe('partial');
     expect(saved?.result.toPrimitives().ttftMs).toBe(120);
     expect(saved?.benchmark.statusValue).toBe('failed');
+  });
+
+  it('keeps the aggregate running with no revision bump while another result is still non-terminal', async () => {
+    const benchmark = benchmarkWithTwoResults();
+    const fixture = createFixture(benchmark);
+    await fixture.completer.execute(successRequest());
+
+    const saved = fixture.repository.terminalResults[0];
+    expect(saved?.benchmark.statusValue).toBe('running');
+    expect(saved?.benchmark.toPrimitives().revision).toBe(0);
+    expect(saved?.result.statusValue).toBe('succeeded');
+
+    const stillRunning = fixture.repository.terminalResults.filter(
+      (entry) => entry.benchmark.statusValue !== 'running',
+    );
+    expect(stillRunning).toHaveLength(0);
+  });
+
+  it('finalizes the aggregate only when the last result reaches a terminal state', async () => {
+    const benchmark = benchmarkWithTwoResults();
+    const fixture = createFixture(benchmark);
+    await fixture.completer.execute(successRequest());
+    await fixture.completer.execute({
+      benchmarkId: BENCHMARK_ID,
+      resultId: OTHER_RESULT_ID,
+      providerId: PROVIDER_ID,
+      outcome: {
+        kind: 'failed',
+        category: ErrorCategory.network(),
+        message: 'Connection reset',
+        httpStatus: null,
+        requestId: null,
+        responseText: null,
+        ttftMs: null,
+        totalMs: 10,
+        usage: TokenUsage.reported(null, null),
+        providerCost: null,
+        finishedAt: ISO_NOW,
+      },
+    });
+
+    expect(fixture.repository.terminalResults).toHaveLength(2);
+    const finished = fixture.repository.terminalResults[1];
+    expect(finished?.benchmark.statusValue).toBe('partial_failure');
+    expect(finished?.benchmark.toPrimitives().revision).toBe(1);
+    expect(finished?.benchmark.toPrimitives().finishedAt).toBe(ISO_NOW);
   });
 
   it('is a no-op for an already terminal result: no save, no revision, no event', async () => {

@@ -72,8 +72,10 @@ async function waitForTerminal(benchmarkId: string, timeoutMs = 5000): Promise<B
     const response = await getBenchmark(benchmarkId);
     expect(response.status).toBe(200);
     const benchmark = (await response.json()) as BenchmarkResource;
-    const status = benchmark.results[0]?.status ?? benchmark.status;
-    if (['succeeded', 'failed', 'timed_out'].includes(status)) {
+    const statuses = benchmark.results.map((result) => result.status);
+    const allTerminal =
+      statuses.length > 0 && statuses.every((status) => ['succeeded', 'failed', 'timed_out'].includes(status));
+    if (allTerminal) {
       return benchmark;
     }
     if (Date.now() > deadline) {
@@ -134,7 +136,33 @@ describe('POST /api/benchmarks', () => {
     expect(JSON.stringify(persisted)).not.toContain('sentinel-credential-value');
   });
 
-  it('rejects two model IDs, unknown models and invalid prompts with 422 field errors', async () => {
+  it('runs one prompt against several selected models at once', async () => {
+    const provider = await createProvider({
+      name: unique('Bench Multi'),
+      baseUrl: 'https://openrouter.ai/api/v1',
+      apiKeyEnv: MISSING_CREDENTIAL_ENV,
+    });
+    const first = await createModel(provider.id, 'Bench Multi A');
+    const second = await createModel(provider.id, 'Bench Multi B');
+
+    const started = await postBenchmark({ prompt: 'Compare two models', modelIds: [first.id, second.id] });
+    expect(started.status).toBe(202);
+    const created = (await started.json()) as BenchmarkResource;
+    expect(created.results).toHaveLength(2);
+    expect(created.status).toBe('running');
+    for (const result of created.results) {
+      expect(result.status).toBe('pending');
+    }
+
+    const persisted = await waitForTerminal(created.id);
+    expect(persisted.status).toBe('failed');
+    for (const result of persisted.results) {
+      expect(result.status).toBe('failed');
+      expect(result.error?.category).toBe('configuration');
+    }
+  });
+
+  it('rejects duplicate model IDs, unknown models and invalid prompts with 422 field errors', async () => {
     const provider = await createProvider({
       name: unique('Bench Validation'),
       baseUrl: 'https://openrouter.ai/api/v1',
@@ -143,9 +171,13 @@ describe('POST /api/benchmarks', () => {
     const model = await createModel(provider.id, 'Validation Model');
     const unknownId = '99999999-9999-4999-8999-999999999999';
 
-    const twoModels = await postBenchmark({ prompt: 'p', modelIds: [model.id, unknownId] });
-    expect(twoModels.status).toBe(422);
-    expect(((await twoModels.json()) as { error: { fields: Record<string, string> } }).error.fields.modelIds).toBeTruthy();
+    const duplicated = await postBenchmark({ prompt: 'p', modelIds: [model.id, model.id] });
+    expect(duplicated.status).toBe(422);
+    expect(((await duplicated.json()) as { error: { fields: Record<string, string> } }).error.fields.modelIds).toBeTruthy();
+
+    const withUnknown = await postBenchmark({ prompt: 'p', modelIds: [model.id, unknownId] });
+    expect(withUnknown.status).toBe(422);
+    expect(((await withUnknown.json()) as { error: { fields: Record<string, string> } }).error.fields.modelIds).toBeTruthy();
 
     const unknownModel = await postBenchmark({ prompt: 'p', modelIds: [unknownId] });
     expect(unknownModel.status).toBe(422);

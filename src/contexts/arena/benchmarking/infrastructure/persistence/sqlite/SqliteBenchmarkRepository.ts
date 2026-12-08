@@ -1,5 +1,6 @@
 import type { Kysely } from 'kysely';
 import type { Database } from '../../../../shared/infrastructure/persistence/sqlite/Database';
+import { InvalidResultPersistence } from '../../../domain/InvalidResultPersistence';
 import { CommonSettings } from '../../../domain/CommonSettings';
 import { Benchmark, type BenchmarkPrimitives } from '../../../domain/Benchmark';
 import type { BenchmarkResult, BenchmarkResultPrimitives } from '../../../domain/BenchmarkResult';
@@ -46,7 +47,10 @@ export class SqliteBenchmarkRepository implements BenchmarkRepository {
   async saveResultCheckpoint(result: BenchmarkResult): Promise<void> {
     const primitives = result.toPrimitives();
     if (TERMINAL_RESULT_STATUSES.has(primitives.status)) {
-      throw new Error('Terminal results must be saved through saveTerminalResult');
+      throw new InvalidResultPersistence(
+        'saveResultCheckpoint',
+        'a terminal result can only be saved through saveTerminalResult',
+      );
     }
     await this.db
       .updateTable('benchmark_results')
@@ -65,7 +69,10 @@ export class SqliteBenchmarkRepository implements BenchmarkRepository {
     const resultPrimitives = result.toPrimitives();
     const benchmarkPrimitives = benchmark.toPrimitives();
     if (!TERMINAL_RESULT_STATUSES.has(resultPrimitives.status)) {
-      throw new Error('saveTerminalResult requires a terminal result');
+      throw new InvalidResultPersistence(
+        'saveTerminalResult',
+        'only a terminal result can be saved as terminal',
+      );
     }
     await this.db.transaction().execute(async (trx) => {
       const existing = await trx
@@ -91,6 +98,7 @@ export class SqliteBenchmarkRepository implements BenchmarkRepository {
           revision: benchmarkPrimitives.revision,
         })
         .where('id', '=', benchmarkPrimitives.id)
+        .where('revision', '<', benchmarkPrimitives.revision)
         .execute();
     });
   }

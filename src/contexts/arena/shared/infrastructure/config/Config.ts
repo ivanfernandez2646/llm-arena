@@ -10,6 +10,7 @@ export interface Config {
   readonly port: number;
   readonly logLevel: LogLevel;
   readonly appVersion: string;
+  readonly dispatchConcurrency: number;
 }
 
 export class InvalidConfigError extends Error {
@@ -26,6 +27,7 @@ function buildSchema(defaultAppVersion: string) {
     PORT: z.coerce.number().int().min(1).max(65535).default(4321),
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
     APP_VERSION: z.string().min(1).default(defaultAppVersion),
+    DISPATCH_CONCURRENCY: z.coerce.number().int().min(1).default(4),
   });
 }
 
@@ -35,6 +37,7 @@ function toConfig(variables: {
   PORT: number;
   LOG_LEVEL: LogLevel;
   APP_VERSION: string;
+  DISPATCH_CONCURRENCY: number;
 }): Config {
   return Object.freeze({
     databasePath: variables.DATABASE_PATH,
@@ -42,6 +45,7 @@ function toConfig(variables: {
     port: variables.PORT,
     logLevel: variables.LOG_LEVEL,
     appVersion: variables.APP_VERSION,
+    dispatchConcurrency: variables.DISPATCH_CONCURRENCY,
   });
 }
 
@@ -56,6 +60,7 @@ export function loadConfig(
       PORT: environment['PORT'],
       LOG_LEVEL: environment['LOG_LEVEL'],
       APP_VERSION: environment['APP_VERSION'],
+      DISPATCH_CONCURRENCY: environment['DISPATCH_CONCURRENCY'],
     });
     return toConfig(parsed);
   } catch (error) {

@@ -16,11 +16,11 @@ export async function fetchCatalogItems(): Promise<CatalogItem[]> {
   return body.items;
 }
 
-export function createBenchmark(prompt: string, modelId: string): Promise<BenchmarkResource> {
+export function createBenchmark(prompt: string, modelIds: string[]): Promise<BenchmarkResource> {
   return requestJson<BenchmarkResource>('/api/benchmarks', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ prompt, modelIds: [modelId] }),
+    body: JSON.stringify({ prompt, modelIds }),
   });
 }
 

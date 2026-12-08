@@ -1,4 +1,4 @@
-import type { AttemptRunner, AttemptDispatchCommand } from '../run/AttemptRunner';
+import type { AttemptScheduler } from '../run/AttemptScheduler';
 import type { EventBus } from '../../../shared/domain/eventBus/EventBus';
 import type { Clock } from '../../../shared/domain/Clock';
 import type { UuidGenerator } from '../../../shared/domain/UuidGenerator';
@@ -32,7 +32,21 @@ export interface BenchmarkStarterDependencies {
   uuidGenerator: UuidGenerator;
   clock: Clock;
   eventBus: EventBus;
-  attemptRunner: AttemptRunner;
+  attemptScheduler: AttemptScheduler;
+}
+
+interface ResolvedModel {
+  modelId: string;
+  providerId: string;
+  providerRequest: {
+    baseUrl: string;
+    apiKeyEnv: string;
+    model: string;
+    sendSessionHeader: boolean;
+    providerCostUnit: null;
+  };
+  catalogSnapshot: CatalogSnapshot;
+  priceSnapshot: PriceSnapshot;
 }
 
 export class BenchmarkStarter {
@@ -40,11 +54,66 @@ export class BenchmarkStarter {
 
   async execute(command: StartBenchmarkCommand): Promise<ReturnType<Benchmark['toPrimitives']>> {
     const prompt = Prompt.fromValue(command.prompt);
-    if (command.modelIds.length !== 1) {
-      throw new InvalidModelSelection('exactly one model ID is supported in this slice');
+    const modelIds = this.selectionFrom(command.modelIds);
+    const startedAt = this.dependencies.clock.nowIso();
+    const resolvedModels: ResolvedModel[] = [];
+    for (const modelId of modelIds) {
+      resolvedModels.push(await this.resolveModel(modelId, startedAt));
     }
-    const modelId = command.modelIds[0] as string;
 
+    const benchmark = Benchmark.create({
+      id: BenchmarkId.fromValue(this.dependencies.uuidGenerator.generate()),
+      prompt,
+      commonSettings: CommonSettings.default(),
+      startedAt,
+      createdAt: startedAt,
+    });
+
+    const dispatchCommands: {
+      benchmarkId: string;
+      resultId: string;
+      providerId: string;
+      request: ResolvedModel['providerRequest'];
+    }[] = [];
+    for (const resolved of resolvedModels) {
+      const result = BenchmarkResult.create({
+        id: BenchmarkResultId.fromValue(this.dependencies.uuidGenerator.generate()),
+        benchmarkId: benchmark.id.value,
+        modelId: resolved.modelId,
+        catalogSnapshot: resolved.catalogSnapshot,
+        priceSnapshot: resolved.priceSnapshot,
+        createdAt: startedAt,
+      });
+      benchmark.recordAttempt(result);
+      dispatchCommands.push({
+        benchmarkId: benchmark.id.value,
+        resultId: result.id.value,
+        providerId: resolved.providerId,
+        request: resolved.providerRequest,
+      });
+    }
+
+    await this.dependencies.benchmarkRepository.create(benchmark);
+    await this.dependencies.eventBus.publish(benchmark.pullDomainEvents());
+
+    for (const dispatch of dispatchCommands) {
+      this.dependencies.attemptScheduler.enqueue(dispatch);
+    }
+
+    return benchmark.toPrimitives();
+  }
+
+  private selectionFrom(modelIds: string[]): string[] {
+    if (modelIds.length === 0) {
+      throw new InvalidModelSelection('at least one model ID is required');
+    }
+    if (new Set(modelIds).size !== modelIds.length) {
+      throw new InvalidModelSelection('model IDs must be unique');
+    }
+    return modelIds;
+  }
+
+  private async resolveModel(modelId: string, startedAt: string): Promise<ResolvedModel> {
     const model = await this.dependencies.modelFinder.execute(modelId);
     if (!model.active) {
       throw new InactiveModel(modelId);
@@ -54,7 +123,6 @@ export class BenchmarkStarter {
       throw new InactiveProvider(model.providerId);
     }
 
-    const startedAt = this.dependencies.clock.nowIso();
     const priceVersion = await this.dependencies.applicablePriceFinder.execute({
       modelId,
       at: startedAt,
@@ -63,10 +131,10 @@ export class BenchmarkStarter {
       priceVersion === null
         ? PriceSnapshot.none()
         : PriceSnapshot.fromPrimitives({
-            priceId: priceVersion.id.value,
-            inputRate: priceVersion.inputUsdPerMillion,
-            outputRate: priceVersion.outputUsdPerMillion,
-          });
+          priceId: priceVersion.id.value,
+          inputRate: priceVersion.inputUsdPerMillion,
+          outputRate: priceVersion.outputUsdPerMillion,
+        });
     const catalogSnapshot = CatalogSnapshot.fromPrimitives({
       providerName: provider.name,
       providerProtocol: PROVIDER_PROTOCOL,
@@ -74,40 +142,18 @@ export class BenchmarkStarter {
       externalModelId: model.externalModelId,
     });
 
-    const benchmark = Benchmark.create({
-      id: BenchmarkId.fromValue(this.dependencies.uuidGenerator.generate()),
-      prompt,
-      commonSettings: CommonSettings.default(),
-      startedAt,
-      createdAt: startedAt,
-    });
-    const result = BenchmarkResult.create({
-      id: BenchmarkResultId.fromValue(this.dependencies.uuidGenerator.generate()),
-      benchmarkId: benchmark.id.value,
+    return {
       modelId,
-      catalogSnapshot,
-      priceSnapshot,
-      createdAt: startedAt,
-    });
-    benchmark.recordAttempt(result);
-
-    await this.dependencies.benchmarkRepository.create(benchmark);
-    await this.dependencies.eventBus.publish(benchmark.pullDomainEvents());
-
-    const dispatch: AttemptDispatchCommand = {
-      benchmarkId: benchmark.id.value,
-      resultId: result.id.value,
       providerId: provider.id.value,
-      request: {
+      providerRequest: {
         baseUrl: provider.baseUrl,
         apiKeyEnv: provider.apiKeyEnv,
         model: model.externalModelId,
         sendSessionHeader: provider.sendSessionHeader,
         providerCostUnit: null,
       },
+      catalogSnapshot,
+      priceSnapshot,
     };
-    void this.dependencies.attemptRunner.execute(dispatch);
-
-    return benchmark.toPrimitives();
   }
 }

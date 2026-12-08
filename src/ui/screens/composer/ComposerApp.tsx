@@ -23,13 +23,10 @@ export default function ComposerApp() {
   const activeBenchmark = benchmarks.find(benchmark => benchmark.id === activeBenchmarkId) ?? null;
 
   const startRun = useCallback(async (request: RunRequest) => {
-    const [modelId] = request.modelIds;
-    if (!modelId) return;
-
     setRunError(null);
     setIsRunning(true);
     try {
-      const created = toBenchmark(await createBenchmark(request.prompt, modelId));
+      const created = toBenchmark(await createBenchmark(request.prompt, request.modelIds));
       setBenchmarks(previous => [created, ...previous]);
       setActiveBenchmarkId(created.id);
 

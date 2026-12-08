@@ -30,6 +30,7 @@ import { SqliteBenchmarkRepository } from '../contexts/arena/benchmarking/infras
 import { OpenAiChatCompletionsGateway } from '../contexts/arena/benchmarking/infrastructure/gateway/openai/OpenAiChatCompletionsGateway';
 import { BenchmarkProgressLogger } from '../contexts/arena/benchmarking/infrastructure/logging/BenchmarkProgressLogger';
 import { AttemptRunner } from '../contexts/arena/benchmarking/application/run/AttemptRunner';
+import { AttemptScheduler } from '../contexts/arena/benchmarking/application/run/AttemptScheduler';
 import { ResultCompleter } from '../contexts/arena/benchmarking/application/complete/ResultCompleter';
 import { BenchmarkStarter } from '../contexts/arena/benchmarking/application/start/BenchmarkStarter';
 import { BenchmarkFinder } from '../contexts/arena/benchmarking/application/find/BenchmarkFinder';
@@ -57,6 +58,7 @@ export interface Container {
   benchmarkRepository: SqliteBenchmarkRepository;
   chatCompletionsGateway: OpenAiChatCompletionsGateway;
   attemptRunner: AttemptRunner;
+  attemptScheduler: AttemptScheduler;
   resultCompleter: ResultCompleter;
   benchmarkStarter: BenchmarkStarter;
   benchmarkFinder: BenchmarkFinder;
@@ -118,6 +120,10 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
       );
     },
   });
+  const attemptScheduler = new AttemptScheduler({
+    attemptRunner,
+    dispatchConcurrency: config.dispatchConcurrency,
+  });
   eventBus.subscribe(new BenchmarkProgressLogger());
 
   return {
@@ -152,6 +158,7 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
     benchmarkRepository,
     chatCompletionsGateway,
     attemptRunner,
+    attemptScheduler,
     resultCompleter,
     benchmarkStarter: new BenchmarkStarter({
       modelFinder: new ModelFinder(modelRepository),
@@ -161,7 +168,7 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
       uuidGenerator,
       clock,
       eventBus,
-      attemptRunner,
+      attemptScheduler,
     }),
     benchmarkFinder: new BenchmarkFinder(benchmarkRepository),
     credentialConfigured,

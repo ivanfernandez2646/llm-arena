@@ -335,3 +335,80 @@ describe('BenchmarkResult lifecycle', () => {
     expect(result.toPrimitives().inputTokens).toBe(10);
   });
 });
+
+describe('BenchmarkResult interruption', () => {
+  it('marks a running attempt interrupted and preserves its measurements and partial data', () => {
+    const result = pendingResult()
+      .markRunning(STARTED_AT, UPDATED_AT)
+      .recordPartialText('Hel', UPDATED_AT)
+      .markInterrupted('2026-12-03T10:01:00.000Z', '2026-12-03T10:01:00.000Z');
+    const primitives = result.toPrimitives();
+
+    expect(primitives.status).toBe('interrupted');
+    expect(primitives.errorCategory).toBe('interrupted');
+    expect(primitives.errorMessage).toBeTruthy();
+    expect(primitives.responseText).toBe('Hel');
+    expect(primitives.startedAt).toBe(STARTED_AT);
+    expect(primitives.finishedAt).toBe('2026-12-03T10:01:00.000Z');
+    expect(primitives.revision).toBe(3);
+  });
+
+  it('marks a pending attempt that never started as interrupted', () => {
+    const result = pendingResult().markInterrupted('2026-12-03T10:01:00.000Z', '2026-12-03T10:01:00.000Z');
+
+    expect(result.toPrimitives().status).toBe('interrupted');
+    expect(result.toPrimitives().startedAt).toBeNull();
+  });
+
+  it('survives the primitives round-trip as interrupted', () => {
+    const original = pendingResult()
+      .markRunning(STARTED_AT, UPDATED_AT)
+      .markInterrupted('2026-12-03T10:01:00.000Z', UPDATED_AT);
+
+    const rehydrated = BenchmarkResult.fromPrimitives(original.toPrimitives());
+    expect(rehydrated.toPrimitives()).toEqual(original.toPrimitives());
+  });
+
+  it('never lets a terminal result become interrupted', () => {
+    const terminals = [
+      pendingResult()
+        .markRunning(STARTED_AT, UPDATED_AT)
+        .markStreaming(UPDATED_AT)
+        .markSucceeded(
+          {
+            responseText: 'Hello!',
+            ttft: Ttft.fromValue(120),
+            totalTime: TotalTime.fromValue(2000),
+            throughput: GenerationThroughput.fromValue(50),
+            usage: undefined,
+            cost: CostValue.calculated('0.000123'),
+            providerCost: null,
+            finishedAt: '2026-12-03T10:00:02.000Z',
+          },
+          UPDATED_AT,
+        ),
+      pendingResult().markRunning(STARTED_AT, UPDATED_AT).markFailed(failureChanges(), UPDATED_AT),
+      pendingResult().markRunning(STARTED_AT, UPDATED_AT).markTimedOut(
+        {
+          responseText: null,
+          ttft: Ttft.fromValue(null),
+          totalTime: TotalTime.fromValue(120000),
+          usage: undefined,
+          cost: null,
+          providerCost: null,
+          finishedAt: '2026-12-03T10:02:00.000Z',
+        },
+        UPDATED_AT,
+      ),
+      pendingResult().markInterrupted('2026-12-03T10:01:00.000Z', UPDATED_AT),
+    ];
+
+    for (const terminal of terminals) {
+      const revisionBefore = terminal.toPrimitives().revision;
+      expect(() => terminal.markInterrupted('2026-12-03T10:03:00.000Z', UPDATED_AT)).toThrow(
+        InvalidBenchmarkTransition,
+      );
+      expect(terminal.toPrimitives().revision).toBe(revisionBefore);
+    }
+  });
+});

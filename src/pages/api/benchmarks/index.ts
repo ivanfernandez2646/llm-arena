@@ -14,7 +14,7 @@ const createBenchmarkSchema = z.strictObject({
   prompt: z.string(),
   modelIds: z
     .array(z.string().min(1, 'modelIds entries must be non-empty'))
-    .length(1, 'exactly one model ID is supported in this slice'),
+    .min(1, 'at least one model ID is required'),
 });
 
 export const POST: APIRoute = async ({ request }) => {

@@ -1,4 +1,5 @@
 import { AggregateRoot } from '../../shared/domain/AggregateRoot';
+import type { DomainEvent } from '../../shared/domain/eventBus/DomainEvent';
 import { CommonSettings, type CommonSettingsPrimitives } from './CommonSettings';
 import { BenchmarkId } from './BenchmarkId';
 import { BenchmarkResult, type BenchmarkResultPrimitives } from './BenchmarkResult';
@@ -6,8 +7,10 @@ import { BenchmarkStartedDomainEvent } from './BenchmarkStartedDomainEvent';
 import { BenchmarkStatus, type BenchmarkStatusValue } from './BenchmarkStatus';
 import { DuplicateModelResult } from './DuplicateModelResult';
 import { InvalidBenchmarkOutcome } from './InvalidBenchmarkOutcome';
+import { InvalidBenchmarkTransition } from './InvalidBenchmarkTransition';
 import { Prompt } from './Prompt';
 import { ResultNotInBenchmark } from './ResultNotInBenchmark';
+import { ResultStatus } from './ResultStatus';
 
 export interface BenchmarkPrimitives {
   id: string;
@@ -83,26 +86,30 @@ export class Benchmark extends AggregateRoot<BenchmarkId> {
     ) {
       throw new DuplicateModelResult(modelId);
     }
-    const attempts = [...this.attempts, result];
-    const startedEventRecorded = this.startedEventRecorded || attempts.length > 0;
-    const recordedEvent =
-      this.startedEventRecorded
-        ? null
-        : BenchmarkStartedDomainEvent.create(
-            {
-              benchmarkId: this.id.value,
-              prompt: this.promptVo.value,
-              modelIds: attempts.map((attempt) => attempt.modelId ?? ''),
-              startedAt: this.startedAt,
-            },
-            this.startedAt,
-          );
+    this.attempts = [...this.attempts, result];
+  }
 
-    this.attempts = attempts;
-    this.startedEventRecorded = startedEventRecorded;
-    if (recordedEvent !== null) {
-      this.record(recordedEvent);
+  override pullDomainEvents(): DomainEvent[] {
+    this.recordStartedEvent();
+    return super.pullDomainEvents();
+  }
+
+  private recordStartedEvent(): void {
+    if (this.startedEventRecorded || this.attempts.length === 0) {
+      return;
     }
+    this.startedEventRecorded = true;
+    this.record(
+      BenchmarkStartedDomainEvent.create(
+        {
+          benchmarkId: this.id.value,
+          prompt: this.promptVo.value,
+          modelIds: this.attempts.map((attempt) => attempt.modelId ?? ''),
+          startedAt: this.startedAt,
+        },
+        this.startedAt,
+      ),
+    );
   }
 
   get prompt(): string {
@@ -130,17 +137,28 @@ export class Benchmark extends AggregateRoot<BenchmarkId> {
     return [...this.attempts];
   }
 
-  markSucceeded(finishedAt: string): Benchmark {
-    if (!this.attempts.every((result) => result.statusValue === 'succeeded')) {
-      throw new InvalidBenchmarkOutcome('a benchmark can only succeed when every result succeeded');
+  finalize(finishedAt: string): Benchmark {
+    if (this.statusValue !== 'running') {
+      throw new InvalidBenchmarkTransition(this.statusValue, 'final');
     }
-    return this.transition(BenchmarkStatus.succeeded(), finishedAt);
+    if (!this.attempts.every((result) => ResultStatus.fromValue(result.statusValue).isTerminal())) {
+      throw new InvalidBenchmarkOutcome('a benchmark can only be finalized once every result is terminal');
+    }
+    return this.transition(this.finalStatusFor(this.attempts), finishedAt);
   }
 
-  markFailed(finishedAt: string): Benchmark {
-    const succeeded = this.attempts.filter((result) => result.statusValue === 'succeeded').length;
-    const status = succeeded > 0 ? BenchmarkStatus.partialFailure() : BenchmarkStatus.failed();
-    return this.transition(status, finishedAt);
+  private finalStatusFor(attempts: BenchmarkResult[]): BenchmarkStatus {
+    const succeeded = attempts.filter((result) => result.statusValue === 'succeeded');
+    if (succeeded.length === attempts.length) {
+      return BenchmarkStatus.succeeded();
+    }
+    if (succeeded.length > 0) {
+      return BenchmarkStatus.partialFailure();
+    }
+    if (attempts.some((result) => result.statusValue === 'interrupted')) {
+      return BenchmarkStatus.interrupted();
+    }
+    return BenchmarkStatus.failed();
   }
 
   private transition(status: BenchmarkStatus, finishedAt: string): Benchmark {
