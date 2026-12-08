@@ -1,13 +1,14 @@
 import type { Clock } from '../../../shared/domain/Clock';
+import type { EventBus } from '../../../shared/domain/eventBus/EventBus';
 import type { ProviderCostUnit } from '../../domain/ProviderReportedCost';
 import { ProviderReportedCost } from '../../domain/ProviderReportedCost';
 import type {
   ChatCompletionsGateway,
   ChatCompletionsRequest,
-  StreamResult,
 } from '../../domain/ChatCompletionsGateway';
 import { BenchmarkId } from '../../domain/BenchmarkId';
 import { BenchmarkNotFound } from '../../domain/BenchmarkNotFound';
+import { BenchmarkResultUpdatedDomainEvent } from '../../domain/BenchmarkResultUpdatedDomainEvent';
 import { ErrorCategory } from '../../domain/ErrorCategory';
 import { GenerationThroughput } from '../../domain/GenerationThroughput';
 import { MetricsCalculator } from '../../domain/MetricsCalculator';
@@ -37,6 +38,7 @@ export interface AttemptRunnerDependencies {
   gateway: ChatCompletionsGateway;
   repository: BenchmarkRepository;
   clock: Clock;
+  eventBus: EventBus;
   resultCompleter: ResultCompleter;
   onUnhandledFailure?: (context: { benchmarkId: string; resultId: string }, error: unknown) => void;
 }
@@ -65,6 +67,7 @@ export class AttemptRunner {
     let latest = result.markRunning(updatedAt, updatedAt);
     benchmark.replaceResult(latest);
     await this.dependencies.repository.saveResultCheckpoint(latest);
+    await this.publishResultUpdated(latest, benchmark);
 
     let lastCheckpointAt = this.dependencies.clock.monotonicMs();
     let writeChain: Promise<void> = Promise.resolve();
@@ -83,6 +86,7 @@ export class AttemptRunner {
               : latest.recordPartialText(text, checkpointedAt);
           benchmark.replaceResult(latest);
           await this.dependencies.repository.saveResultCheckpoint(latest);
+          await this.publishResultUpdated(latest, benchmark);
         })
         .catch((error: unknown) => {
           this.dependencies.onUnhandledFailure?.(
@@ -175,6 +179,46 @@ export class AttemptRunner {
       providerId: command.providerId,
       outcome,
     });
+  }
+
+  private async publishResultUpdated(result: BenchmarkResult, benchmark: Benchmark): Promise<void> {
+    const primitives = result.toPrimitives();
+    await this.dependencies.eventBus.publish([
+      BenchmarkResultUpdatedDomainEvent.create(
+        {
+          benchmarkId: benchmark.id.value,
+          resultId: primitives.id,
+          status: primitives.status,
+          responseText: primitives.responseText,
+          error:
+            primitives.errorCategory === null &&
+            primitives.errorMessage === null &&
+            primitives.providerHttpStatus === null &&
+            primitives.providerRequestId === null
+              ? null
+              : {
+                  category: primitives.errorCategory,
+                  message: primitives.errorMessage,
+                  httpStatus: primitives.providerHttpStatus,
+                  requestId: primitives.providerRequestId,
+                },
+          ttftMs: primitives.ttftMs,
+          totalMs: primitives.totalMs,
+          generationTps: primitives.generationTps,
+          inputTokens: primitives.inputTokens,
+          outputTokens: primitives.outputTokens,
+          usageSource: primitives.usageSource,
+          estimatedCost: {
+            amount: primitives.estimatedCostUsd,
+            state: primitives.costState,
+            reason: primitives.costUnavailableReason,
+          },
+          revision: primitives.revision,
+          benchmarkRevision: benchmark.revision,
+        },
+        this.dependencies.clock.nowIso(),
+      ),
+    ]);
   }
 
   private async loadBenchmark(benchmarkId: string): Promise<Benchmark> {

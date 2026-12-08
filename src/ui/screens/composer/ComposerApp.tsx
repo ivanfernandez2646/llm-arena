@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useSWR from 'swr';
-import { createBenchmark, fetchCatalogItems, pollBenchmark } from '../../api/client';
+import { createBenchmark, fetchCatalogItems } from '../../api/client';
 import { toBenchmark } from '../../api/benchmarkMapper';
 import { toCatalog } from '../../api/catalogMapper';
+import { useBenchmarkStream } from '../../hooks/useBenchmarkStream';
 import type { Benchmark, Catalog, RunRequest } from '../../domain/types';
 import { ComposerScreen } from './ComposerScreen';
 
@@ -13,6 +14,8 @@ export default function ComposerApp() {
   const [activeBenchmarkId, setActiveBenchmarkId] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState<string | null>(null);
+  const announcedIdsRef = useRef<Set<string>>(new Set());
 
   const { data: liveCatalogItems } = useSWR('catalog-items', fetchCatalogItems);
   const liveCatalog = useMemo(
@@ -20,7 +23,35 @@ export default function ComposerApp() {
     [liveCatalogItems],
   );
 
-  const activeBenchmark = benchmarks.find(benchmark => benchmark.id === activeBenchmarkId) ?? null;
+  const stream = useBenchmarkStream(activeBenchmarkId);
+
+  const streamedBenchmark = useMemo(
+    () => (stream.benchmark === null ? null : toBenchmark(stream.benchmark)),
+    [stream.benchmark],
+  );
+
+  useEffect(() => {
+    if (streamedBenchmark === null) return;
+    setBenchmarks(previous => {
+      const exists = previous.some(benchmark => benchmark.id === streamedBenchmark.id);
+      return exists
+        ? previous.map(benchmark => (benchmark.id === streamedBenchmark.id ? streamedBenchmark : benchmark))
+        : [streamedBenchmark, ...previous];
+    });
+    if (streamedBenchmark.status === 'running') {
+      setIsRunning(true);
+      return;
+    }
+    if (!announcedIdsRef.current.has(streamedBenchmark.id)) {
+      announcedIdsRef.current.add(streamedBenchmark.id);
+      setAnnouncement(
+        streamedBenchmark.status === 'succeeded'
+          ? 'Comparison finished. Every model succeeded.'
+          : `Comparison finished with status ${streamedBenchmark.status}.`,
+      );
+    }
+    setIsRunning(false);
+  }, [streamedBenchmark]);
 
   const startRun = useCallback(async (request: RunRequest) => {
     setRunError(null);
@@ -29,32 +60,28 @@ export default function ComposerApp() {
       const created = toBenchmark(await createBenchmark(request.prompt, request.modelIds));
       setBenchmarks(previous => [created, ...previous]);
       setActiveBenchmarkId(created.id);
-
-      pollBenchmark(
-        created.id,
-        updated => {
-          const next = toBenchmark(updated);
-          setBenchmarks(previous => previous.map(benchmark => (benchmark.id === next.id ? next : benchmark)));
-          if (next.status !== 'running') setIsRunning(false);
-        },
-        () => {
-          setRunError('Lost contact with the server while the comparison was running. Check the history later.');
-          setIsRunning(false);
-        },
-      );
     } catch {
       setRunError('The comparison could not start. Check the selected model and try again.');
       setIsRunning(false);
     }
   }, []);
 
+  const activeBenchmark = benchmarks.find(benchmark => benchmark.id === activeBenchmarkId) ?? null;
+
   return (
-    <ComposerScreen
-      catalog={liveCatalog}
-      benchmark={activeBenchmark}
-      isRunning={isRunning}
-      runError={runError}
-      onStart={startRun}
-    />
+    <>
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
+      <ComposerScreen
+        catalog={liveCatalog}
+        benchmark={activeBenchmark}
+        connection={stream.connection === 'lost' ? 'lost' : null}
+        isRunning={isRunning}
+        runError={runError}
+        onStart={startRun}
+        onReconnect={stream.reconnect}
+      />
+    </>
   );
 }

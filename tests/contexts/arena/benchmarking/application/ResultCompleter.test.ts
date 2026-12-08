@@ -112,7 +112,7 @@ describe('ResultCompleter', () => {
     expect(saved?.benchmark.statusValue).toBe('succeeded');
     expect(saved?.benchmark.revision).toBe(1);
 
-    expect(fixture.eventBus.published).toHaveLength(1);
+    expect(fixture.eventBus.published).toHaveLength(2);
     expect(fixture.eventBus.published[0]?.eventName).toBe('benchmarking.benchmark-result.completed');
     expect(fixture.eventBus.published[0]?.payload).toMatchObject({
       resultId: RESULT_ID,
@@ -126,6 +126,13 @@ describe('ResultCompleter', () => {
       inputTokens: 4,
       outputTokens: 50,
       estimatedCost: { amount: null, state: 'unavailable', reason: 'missing_price' },
+      revision: 1,
+    });
+    expect(fixture.eventBus.published[1]?.eventName).toBe('benchmarking.benchmark.completed');
+    expect(fixture.eventBus.published[1]?.payload).toMatchObject({
+      benchmarkId: BENCHMARK_ID,
+      status: 'succeeded',
+      finishedAt: ISO_NOW,
       revision: 1,
     });
   });
@@ -241,6 +248,13 @@ describe('ResultCompleter', () => {
       (entry) => entry.benchmark.statusValue !== 'running',
     );
     expect(stillRunning).toHaveLength(0);
+    expect(fixture.eventBus.published).toHaveLength(2);
+    expect(fixture.eventBus.published[1]?.eventName).toBe('benchmarking.benchmark.updated');
+    expect(fixture.eventBus.published[1]?.payload).toMatchObject({
+      benchmarkId: BENCHMARK_ID,
+      status: 'running',
+      revision: 0,
+    });
   });
 
   it('finalizes the aggregate only when the last result reaches a terminal state', async () => {
@@ -271,6 +285,8 @@ describe('ResultCompleter', () => {
     expect(finished?.benchmark.statusValue).toBe('partial_failure');
     expect(finished?.benchmark.toPrimitives().revision).toBe(1);
     expect(finished?.benchmark.toPrimitives().finishedAt).toBe(ISO_NOW);
+    expect(fixture.eventBus.published[3]?.eventName).toBe('benchmarking.benchmark.completed');
+    expect(fixture.eventBus.published[3]?.payload).toMatchObject({ status: 'partial_failure', revision: 1 });
   });
 
   it('is a no-op for an already terminal result: no save, no revision, no event', async () => {

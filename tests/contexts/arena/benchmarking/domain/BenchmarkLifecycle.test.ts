@@ -123,7 +123,7 @@ function failedResult(benchmark: Benchmark, modelId: string): BenchmarkResult {
   );
 }
 
-describe('Benchmark aggregate finalization', () => {
+describe('Benchmark finalization', () => {
   it('is succeeded when every result succeeded', () => {
     const benchmark = freshBenchmark();
     const first = succeededResult(benchmark, MotherCreator.uuid());
@@ -232,7 +232,7 @@ describe('Benchmark aggregate finalization', () => {
     expect(benchmark.statusValue).toBe('running');
   });
 
-  it('refuses to finalize an already terminal aggregate a second time', () => {
+  it('refuses to finalize an already terminal benchmark a second time', () => {
     const benchmark = freshBenchmark();
     const result = succeededResult(benchmark, MotherCreator.uuid());
     benchmark.recordAttempt(result);

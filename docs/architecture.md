@@ -136,6 +136,7 @@ Failure isolation is per attempt. The benchmark promise never rejects because on
 | `HOST` | `127.0.0.1` local, `0.0.0.0` container | Astro standalone bind address. |
 | `PORT` | `4321` | HTTP port. |
 | `DISPATCH_CONCURRENCY` | `4` | Maximum simultaneous provider attempts. |
+| `SSE_HEARTBEAT_MS` | `15000` | Keepalive interval for benchmark event streams. |
 | `REQUEST_TIMEOUT_MS` | `120000` | Per-attempt provider timeout. |
 | `PROMPT_MAX_CHARS` | `32000` | Server-side prompt bound documented in the API. |
 | `LOG_LEVEL` | `info` | Structured log verbosity. |

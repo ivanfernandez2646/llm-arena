@@ -4,6 +4,8 @@ import type { CostEstimator } from '../../../pricing/application/calculate/CostE
 import type { BenchmarkRepository } from '../../domain/BenchmarkRepository';
 import { Benchmark } from '../../domain/Benchmark';
 import { BenchmarkId } from '../../domain/BenchmarkId';
+import { BenchmarkUpdatedDomainEvent } from '../../domain/BenchmarkUpdatedDomainEvent';
+import { BenchmarkCompletedDomainEvent } from '../../domain/BenchmarkCompletedDomainEvent';
 import { BenchmarkNotFound } from '../../domain/BenchmarkNotFound';
 import { BenchmarkResult } from '../../domain/BenchmarkResult';
 import { BenchmarkResultCompletedDomainEvent } from '../../domain/BenchmarkResultCompletedDomainEvent';
@@ -109,25 +111,68 @@ export class ResultCompleter {
     const updatedAt = this.dependencies.clock.nowIso();
     const terminal = this.applyOutcome(stored, request.outcome, cost, updatedAt);
     benchmark.replaceResult(terminal);
-    const finishedBenchmark = this.finalizeBenchmark(benchmark, request.outcome.finishedAt);
-    await this.dependencies.repository.saveTerminalResult(terminal, finishedBenchmark);
+    const finalized = this.finalizeBenchmark(benchmark, request.outcome.finishedAt);
+    await this.dependencies.repository.saveTerminalResult(terminal, finalized.benchmark);
 
-    const event = BenchmarkResultCompletedDomainEvent.create(
+    const events: (BenchmarkResultCompletedDomainEvent | BenchmarkCompletedDomainEvent | BenchmarkUpdatedDomainEvent)[] = [
+      this.completionEvent(terminal, finalized.benchmark, request),
+    ];
+    if (finalized.finalized) {
+      const primitives = finalized.benchmark.toPrimitives();
+      events.push(
+        BenchmarkCompletedDomainEvent.create(
+          {
+            benchmarkId: primitives.id,
+            status: primitives.status,
+            finishedAt: primitives.finishedAt ?? request.outcome.finishedAt,
+            revision: primitives.revision,
+          },
+          this.dependencies.clock.nowIso(),
+        ),
+      );
+    } else if (finalized.benchmark.statusValue === 'running') {
+      const primitives = finalized.benchmark.toPrimitives();
+      events.push(
+        BenchmarkUpdatedDomainEvent.create(
+          {
+            benchmarkId: primitives.id,
+            status: primitives.status,
+            finishedAt: primitives.finishedAt,
+            revision: primitives.revision,
+          },
+          this.dependencies.clock.nowIso(),
+        ),
+      );
+    }
+    await this.dependencies.eventBus.publish(events);
+  }
+
+  private completionEvent(
+    terminal: BenchmarkResult,
+    benchmark: Benchmark,
+    request: CompleteResultRequest,
+  ): BenchmarkResultCompletedDomainEvent {
+    return BenchmarkResultCompletedDomainEvent.create(
       {
         resultId: terminal.id.value,
-        benchmarkId: finishedBenchmark.id.value,
-        benchmarkStartedAt: finishedBenchmark.startedAt,
+        benchmarkId: benchmark.id.value,
+        benchmarkStartedAt: benchmark.startedAt,
         modelId: terminal.modelId,
         providerId: request.providerId,
         providerNameSnapshot: terminal.toPrimitives().providerNameSnapshot,
         modelDisplayNameSnapshot: terminal.toPrimitives().modelDisplayNameSnapshot,
         status: terminal.statusValue,
+        responseText: terminal.toPrimitives().responseText,
         errorCategory: terminal.toPrimitives().errorCategory,
+        errorMessage: terminal.toPrimitives().errorMessage,
+        providerHttpStatus: terminal.toPrimitives().providerHttpStatus,
+        providerRequestId: terminal.toPrimitives().providerRequestId,
         ttftMs: terminal.toPrimitives().ttftMs,
         totalMs: terminal.toPrimitives().totalMs,
         generationTps: terminal.toPrimitives().generationTps,
         inputTokens: terminal.toPrimitives().inputTokens,
         outputTokens: terminal.toPrimitives().outputTokens,
+        usageSource: terminal.toPrimitives().usageSource,
         estimatedCost: {
           amount: terminal.toPrimitives().estimatedCostUsd,
           state: terminal.toPrimitives().costState,
@@ -137,7 +182,6 @@ export class ResultCompleter {
       },
       this.dependencies.clock.nowIso(),
     );
-    await this.dependencies.eventBus.publish([event]);
   }
 
   private applyOutcome(
@@ -195,16 +239,16 @@ export class ResultCompleter {
     );
   }
 
-  private finalizeBenchmark(benchmark: Benchmark, finishedAt: string): Benchmark {
+  private finalizeBenchmark(benchmark: Benchmark, finishedAt: string): { benchmark: Benchmark; finalized: boolean } {
     if (benchmark.statusValue !== 'running') {
-      return benchmark;
+      return { benchmark, finalized: false };
     }
     const allTerminal = benchmark.results.every((result) =>
       ResultStatus.fromValue(result.statusValue).isTerminal(),
     );
     if (!allTerminal) {
-      return benchmark;
+      return { benchmark, finalized: false };
     }
-    return benchmark.finalize(finishedAt);
+    return { benchmark: benchmark.finalize(finishedAt), finalized: true };
   }
 }

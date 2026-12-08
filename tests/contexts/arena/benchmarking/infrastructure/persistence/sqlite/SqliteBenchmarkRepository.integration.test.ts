@@ -100,7 +100,7 @@ async function insertModel(externalModelId: string): Promise<string> {
   return id;
 }
 
-function createBenchmarkAggregate(options: {
+function createBenchmarkFixture(options: {
   priceSnapshot?: PriceSnapshot;
   benchmarkId?: string;
   resultId?: string;
@@ -157,7 +157,7 @@ function succeed(result: BenchmarkResult): BenchmarkResult {
 
 describe('SqliteBenchmarkRepository', () => {
   it('persists a benchmark and its pending result in one atomic creation', async () => {
-    const { benchmark, result } = createBenchmarkAggregate();
+    const { benchmark, result } = createBenchmarkFixture();
     await repository.create(benchmark);
 
     const loaded = await repository.find(benchmark.id);
@@ -172,11 +172,11 @@ describe('SqliteBenchmarkRepository', () => {
   });
 
   it('rolls back the whole creation when the result insert fails, leaving no partial row', async () => {
-    const { benchmark } = createBenchmarkAggregate();
+    const { benchmark } = createBenchmarkFixture();
     await repository.create(benchmark);
 
     const duplicateId = benchmark.toPrimitives().id;
-    const duplicate = createBenchmarkAggregate({ benchmarkId: duplicateId, resultId: crypto.randomUUID() });
+    const duplicate = createBenchmarkFixture({ benchmarkId: duplicateId, resultId: crypto.randomUUID() });
     await expect(repository.create(duplicate.benchmark)).rejects.toThrow();
 
     const benchmarkRow = await db
@@ -199,7 +199,7 @@ describe('SqliteBenchmarkRepository', () => {
       inputRate: '0.5',
       outputRate: '1.5',
     });
-    const { benchmark, result } = createBenchmarkAggregate({ priceSnapshot });
+    const { benchmark, result } = createBenchmarkFixture({ priceSnapshot });
     await repository.create(benchmark);
 
     const terminal = succeed(result);
@@ -229,7 +229,7 @@ describe('SqliteBenchmarkRepository', () => {
   });
 
   it('increases result and benchmark revisions monotonically across checkpoints', async () => {
-    const { benchmark, result } = createBenchmarkAggregate();
+    const { benchmark, result } = createBenchmarkFixture();
     await repository.create(benchmark);
 
     const running = result.markRunning(STARTED_AT, UPDATED_AT);
@@ -274,7 +274,7 @@ describe('SqliteBenchmarkRepository', () => {
   });
 
   it('treats a duplicate terminal write as a no-op without emitting a second revision', async () => {
-    const { benchmark, result } = createBenchmarkAggregate();
+    const { benchmark, result } = createBenchmarkFixture();
     await repository.create(benchmark);
 
     const terminal = succeed(result);
@@ -306,7 +306,7 @@ describe('SqliteBenchmarkRepository', () => {
       inputRate: '0.5',
       outputRate: '1.5',
     });
-    const { benchmark } = createBenchmarkAggregate({ priceSnapshot });
+    const { benchmark } = createBenchmarkFixture({ priceSnapshot });
     await repository.create(benchmark);
 
     await db
@@ -335,7 +335,7 @@ describe('SqliteBenchmarkRepository', () => {
   });
 
   it('keeps a result cost-unavailable when no price applied at start, even if a price is added later', async () => {
-    const { benchmark, result } = createBenchmarkAggregate({ priceSnapshot: PriceSnapshot.none() });
+    const { benchmark, result } = createBenchmarkFixture({ priceSnapshot: PriceSnapshot.none() });
     await repository.create(benchmark);
 
     const terminal = result.markRunning(STARTED_AT, UPDATED_AT).markSucceeded(
@@ -365,7 +365,7 @@ describe('SqliteBenchmarkRepository', () => {
   });
 
   it('enforces the status, revision and provider-cost-unit constraints', async () => {
-    const { benchmark, result } = createBenchmarkAggregate();
+    const { benchmark, result } = createBenchmarkFixture();
     await repository.create(benchmark);
 
     await expect(
@@ -426,7 +426,7 @@ describe('SqliteBenchmarkRepository', () => {
   });
 
   it('prevents two results for the same model in one benchmark and benchmark deletion', async () => {
-    const { benchmark, result } = createBenchmarkAggregate();
+    const { benchmark, result } = createBenchmarkFixture();
     await repository.create(benchmark);
 
     await expect(
@@ -475,7 +475,7 @@ describe('SqliteBenchmarkRepository', () => {
   });
 
   it('survives a close/reopen cycle with committed terminal data', async () => {
-    const { benchmark, result } = createBenchmarkAggregate();
+    const { benchmark, result } = createBenchmarkFixture();
     await repository.create(benchmark);
     const terminal = succeed(result);
     benchmark.replaceResult(terminal);
@@ -493,7 +493,7 @@ describe('SqliteBenchmarkRepository', () => {
 
   it('persists one pending result per selected model in the single atomic creation', async () => {
     const extraModels = [await insertModel('bench-model-b'), await insertModel('bench-model-c')];
-    const { benchmark, results } = createBenchmarkAggregate({ modelIds: [modelId, ...extraModels] });
+    const { benchmark, results } = createBenchmarkFixture({ modelIds: [modelId, ...extraModels] });
     await repository.create(benchmark);
 
     const loaded = await repository.find(benchmark.id);
@@ -508,7 +508,7 @@ describe('SqliteBenchmarkRepository', () => {
 
   it('retains every result across a close/reopen cycle with several models', async () => {
     const extraModels = [await insertModel('bench-model-b'), await insertModel('bench-model-c')];
-    const { benchmark, results } = createBenchmarkAggregate({ modelIds: [modelId, ...extraModels] });
+    const { benchmark, results } = createBenchmarkFixture({ modelIds: [modelId, ...extraModels] });
     await repository.create(benchmark);
     await db.destroy();
 
@@ -522,9 +522,9 @@ describe('SqliteBenchmarkRepository', () => {
     await reopenedDb.destroy();
   });
 
-  it('keeps concurrent terminal writes from separate attempts revision-monotonic and the aggregate consistent', async () => {
+  it('keeps concurrent terminal writes from separate attempts revision-monotonic and the benchmark state consistent', async () => {
     const extraModel = await insertModel('bench-model-b');
-    const { benchmark, results } = createBenchmarkAggregate({ modelIds: [modelId, extraModel] });
+    const { benchmark, results } = createBenchmarkFixture({ modelIds: [modelId, extraModel] });
     await repository.create(benchmark);
 
     const first = succeed(results[0] as BenchmarkResult);
@@ -535,7 +535,7 @@ describe('SqliteBenchmarkRepository', () => {
 
     for (let attempt = 0; attempt < 25; attempt += 1) {
       const order = attempt % 2 === 0 ? [[first, benchmark], [second, finished]] : [[second, finished], [first, benchmark]];
-      await Promise.all(order.map(([result, aggregate]) => repository.saveTerminalResult(result as BenchmarkResult, aggregate as Benchmark)));
+      await Promise.all(order.map(([result, updatedBenchmark]) => repository.saveTerminalResult(result as BenchmarkResult, updatedBenchmark as Benchmark)));
 
       const benchmarkRow = await db
         .selectFrom('benchmarks')

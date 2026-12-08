@@ -35,6 +35,8 @@ export async function setup(): Promise<() => Promise<void>> {
     HOST: '127.0.0.1',
     PORT: '45123',
     DATABASE_PATH: databasePath,
+    // Short heartbeat so SSE tests can observe keepalives quickly.
+    SSE_HEARTBEAT_MS: '300',
     // Sentinel credential for credentialConfigured assertions; its value is never echoed by tests.
     ARENA_CREDENTIAL_SENTINEL: 'sentinel-credential-value',
   };

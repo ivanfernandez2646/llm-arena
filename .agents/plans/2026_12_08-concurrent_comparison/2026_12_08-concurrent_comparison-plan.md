@@ -17,7 +17,7 @@ implemented_by:
     version: "5.3"
     reasoning_effort: "high"
 
-last_implementation_at: "2026-12-08T00:00:00Z"
+last_implementation_at: "2026-12-08T12:00:00Z"
 has_completed_all_phases: "false"
 ---
 
@@ -78,15 +78,15 @@ Description: make one benchmark run N selected models concurrently up to `DISPAT
 
 Description: publish post-commit domain events and stream them to the browser so each result card progresses live and independently, with snapshot-first connection, revision reconciliation, heartbeats and a clean close. The composer drops polling for the stream.
 
-- [ ] Domain events in `contexts/arena/benchmarking/domain/`: `BenchmarkResultUpdatedDomainEvent` (result moves to `running`/`streaming` or a throttled checkpoint commits), `BenchmarkAggregateUpdatedDomainEvent` (aggregate status/revision changes without a new terminal result), `BenchmarkCompletedDomainEvent` (all results terminal and final aggregate commit succeeds). Each carries benchmark ID, result ID where applicable, revisions and the safe projection fields; never credentials, environment values, base URLs or raw provider bodies. Published by the application layer after the transaction commits, over the existing `InMemoryAsyncEventBus`.
-- [ ] Create `contexts/arena/benchmarking/infrastructure/eventBus/`: `SseHub.ts` (subscriber registry per benchmark ID, subscribe-before-snapshot coordination with revision reconciliation, heartbeat and clean close), `SsePublisher.ts` (a single `DomainEventSubscriber` per event type, not per client, with slow/failing subscriber isolation), `SseEventMapper.ts` (pure mapping from projections to SSE payloads).
-- [ ] Add `src/pages/api/benchmarks/[id]/events.ts`: `benchmark.snapshot` always first, then `result.updated`, `benchmark.updated` and `benchmark.completed` frames with revisions, `heartbeat` keepalives without domain data, clean close on completion, standard `404` envelope for unknown IDs before the stream starts, `text/event-stream` headers with no caching and no buffering.
-- [ ] Frontend: create `src/ui/hooks/useBenchmarkStream.ts` wrapping `EventSource`: revision reconciliation (stale/duplicate ignored), heartbeat handling, explicit-only reconnect (close on error, no browser auto-reconnect, expose a reconnect action), terminal close and cleanup on unmount. `ComposerApp` replaces `pollBenchmark` with the hook, wires `ConnectionLostNotice`'s reconnect, and announces completion and failure once via a live region.
-- [ ] Remove the polling path (`pollBenchmark` and its `POLL_INTERVAL_MS`) from [client.ts](../../../src/ui/api/client.ts) once nothing uses it.
-- [ ] Tests:
+- [x] Domain events in `contexts/arena/benchmarking/domain/`: `BenchmarkResultUpdatedDomainEvent` (result moves to `running`/`streaming` or a throttled checkpoint commits), `BenchmarkAggregateUpdatedDomainEvent` (aggregate status/revision changes without a new terminal result), `BenchmarkCompletedDomainEvent` (all results terminal and final aggregate commit succeeds). Each carries benchmark ID, result ID where applicable, revisions and the safe projection fields; never credentials, environment values, base URLs or raw provider bodies. Published by the application layer after the transaction commits, over the existing `InMemoryAsyncEventBus`.
+- [x] Create `contexts/arena/benchmarking/infrastructure/eventBus/`: `SseHub.ts` (subscriber registry per benchmark ID, subscribe-before-snapshot coordination with revision reconciliation, heartbeat and clean close), `SsePublisher.ts` (a single `DomainEventSubscriber` per event type, not per client, with slow/failing subscriber isolation), `SseEventMapper.ts` (pure mapping from projections to SSE payloads).
+- [x] Add `src/pages/api/benchmarks/[id]/events.ts`: `benchmark.snapshot` always first, then `result.updated`, `benchmark.updated` and `benchmark.completed` frames with revisions, `heartbeat` keepalives without domain data, clean close on completion, standard `404` envelope for unknown IDs before the stream starts, `text/event-stream` headers with no caching and no buffering.
+- [x] Frontend: create `src/ui/hooks/useBenchmarkStream.ts` wrapping `EventSource`: revision reconciliation (stale/duplicate ignored), heartbeat handling, explicit-only reconnect (close on error, no browser auto-reconnect, expose a reconnect action), terminal close and cleanup on unmount. `ComposerApp` replaces `pollBenchmark` with the hook, wires `ConnectionLostNotice`'s reconnect, and announces completion and failure once via a live region.
+- [x] Remove the polling path (`pollBenchmark` and its `POLL_INTERVAL_MS`) from [client.ts](../../../src/ui/api/client.ts) once nothing uses it.
+- [x] Tests:
   - Unit: `SseEventMapper` pure mapping; `useBenchmarkStream` extracted logic with a fake `EventSource` (snapshot-first, ordered revisions, stale ignored, reconnect action, terminal close, unmount cleanup).
   - `tests/http/benchmarks-sse.e2e.test.ts`: connection receives `benchmark.snapshot` first; result events arrive in revision order and stale revisions can be ignored; a transition during snapshot reading is not lost; reconnect receives a fresh snapshot; heartbeats carry no domain data; completion sends `benchmark.completed` and closes cleanly; events contain no environment values, authorization headers or raw provider bodies; a slow or disconnected browser does not block writes or cancel attempts.
-- [ ] Verify the changes in terms of typechecking, linting and tests using the project's verification command (look it up in the AGENTS.md file or the project configuration). Fix issues if any.
+- [x] Verify the changes in terms of typechecking, linting and tests using the project's verification command (look it up in the AGENTS.md file or the project configuration). Fix issues if any.
 - [ ] STOP. Present the changes to the user for review and suggest commit messages (or pull request titles, when the phases are implemented through pull requests). Do NOT proceed to the next phase until the user explicitly asks.
 
 ### Phase 3: History list and detail with real data
@@ -123,6 +123,6 @@ Description: on start, unfinished results become `interrupted` with their partia
 
 ## Next step
 
-Run `/codely-plan_phase-implement @.agents/plans/2026_12_08-concurrent_comparison/2026_12_08-concurrent_comparison-plan.md` to implement Phase 2.
+Run `/codely-plan_phase-implement @.agents/plans/2026_12_08-concurrent_comparison/2026_12_08-concurrent_comparison-plan.md` to implement Phase 3.
 
-Competition queued and dispatched in order, thanks to [Codely](https://codely.com) AI tooling. 🏁 < 🐢 💨
+Progress streamed live frame by frame, thanks to [Codely](https://codely.com) AI tooling. 📡 < 🏁 < 🐢 💨

@@ -72,6 +72,7 @@ function streamingGateway(
 interface Fixture {
   clock: MutableClock;
   repository: BenchmarkRepositoryMock;
+  eventBus: RecordingEventBus;
   completer: ResultCompleter;
   completerExecute: ReturnType<typeof vi.fn>;
 }
@@ -88,7 +89,7 @@ function createFixture(): Fixture {
     clock,
   });
   const completerExecute = vi.spyOn(completer, 'execute');
-  return { clock, repository, completer, completerExecute };
+  return { clock, repository, eventBus, completer, completerExecute };
 }
 
 const DISPATCH: AttemptDispatchCommand = {
@@ -113,6 +114,7 @@ function createRunner(
     gateway,
     repository: fixture.repository,
     clock: fixture.clock,
+    eventBus: fixture.eventBus,
     resultCompleter: fixture.completer,
     onUnhandledFailure,
   });
@@ -244,6 +246,24 @@ describe('AttemptRunner', () => {
       ttftMs: 90,
       totalMs: 120000,
     });
+  });
+
+  it('publishes a post-commit result.updated event for every persisted checkpoint', async () => {
+    const fixture = createFixture();
+    const { gateway } = streamingGateway(['a', 'ab'], successResult());
+    const runner = createRunner(fixture, gateway);
+    await runner.execute(DISPATCH);
+
+    const updated = fixture.eventBus.published.filter(
+      (event) => event.eventName === 'benchmarking.benchmark-result.updated',
+    );
+    expect(updated.length).toBeGreaterThanOrEqual(1);
+    const running = updated[0]?.payload as { status: string; responseText: string | null; revision: number; benchmarkRevision: number };
+    expect(running.status).toBe('running');
+    expect(running.responseText).toBeNull();
+    expect(running.revision).toBe(1);
+    expect(running.benchmarkRevision).toBe(0);
+    expect(JSON.stringify(updated)).not.toContain(DISPATCH.request.apiKeyEnv);
   });
 
   it('persists throttled streaming checkpoints without blocking the stream loop', async () => {

@@ -10,12 +10,17 @@ export interface BenchmarkResultCompletedDomainEventPayload {
   providerNameSnapshot: string;
   modelDisplayNameSnapshot: string;
   status: string;
+  responseText: string | null;
   errorCategory: string | null;
+  errorMessage: string | null;
+  providerHttpStatus: number | null;
+  providerRequestId: string | null;
   ttftMs: number | null;
   totalMs: number | null;
   generationTps: string | null;
   inputTokens: number | null;
   outputTokens: number | null;
+  usageSource: 'provider_reported' | 'none';
   estimatedCost: {
     amount: string | null;
     state: CostState;

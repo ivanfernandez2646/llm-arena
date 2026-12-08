@@ -1,8 +1,6 @@
 import type { CatalogItem } from '../../contexts/arena/catalog/application/find/CatalogFinder';
 import type { BenchmarkResource } from '../../pages/api/benchmarks/benchmarkResource';
 
-const POLL_INTERVAL_MS = 1000;
-
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init);
   if (!response.ok) {
@@ -26,21 +24,4 @@ export function createBenchmark(prompt: string, modelIds: string[]): Promise<Ben
 
 export function fetchBenchmark(id: string): Promise<BenchmarkResource> {
   return requestJson<BenchmarkResource>(`/api/benchmarks/${encodeURIComponent(id)}`);
-}
-
-export function pollBenchmark(
-  id: string,
-  onUpdate: (benchmark: BenchmarkResource) => void,
-  onError: (error: unknown) => void,
-) {
-  async function poll() {
-    try {
-      const benchmark = await fetchBenchmark(id);
-      onUpdate(benchmark);
-      if (benchmark.status === 'running') window.setTimeout(poll, POLL_INTERVAL_MS);
-    } catch (error) {
-      onError(error);
-    }
-  }
-  window.setTimeout(poll, POLL_INTERVAL_MS);
 }

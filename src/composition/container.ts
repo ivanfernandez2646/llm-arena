@@ -29,6 +29,8 @@ import type { UuidGenerator } from '../contexts/arena/shared/domain/UuidGenerato
 import { SqliteBenchmarkRepository } from '../contexts/arena/benchmarking/infrastructure/persistence/sqlite/SqliteBenchmarkRepository';
 import { OpenAiChatCompletionsGateway } from '../contexts/arena/benchmarking/infrastructure/gateway/openai/OpenAiChatCompletionsGateway';
 import { BenchmarkProgressLogger } from '../contexts/arena/benchmarking/infrastructure/logging/BenchmarkProgressLogger';
+import { SseHub } from '../contexts/arena/benchmarking/infrastructure/eventBus/SseHub';
+import { SsePublisher } from '../contexts/arena/benchmarking/infrastructure/eventBus/SsePublisher';
 import { AttemptRunner } from '../contexts/arena/benchmarking/application/run/AttemptRunner';
 import { AttemptScheduler } from '../contexts/arena/benchmarking/application/run/AttemptScheduler';
 import { ResultCompleter } from '../contexts/arena/benchmarking/application/complete/ResultCompleter';
@@ -59,6 +61,8 @@ export interface Container {
   chatCompletionsGateway: OpenAiChatCompletionsGateway;
   attemptRunner: AttemptRunner;
   attemptScheduler: AttemptScheduler;
+  sseHub: SseHub;
+  ssePublisher: SsePublisher;
   resultCompleter: ResultCompleter;
   benchmarkStarter: BenchmarkStarter;
   benchmarkFinder: BenchmarkFinder;
@@ -107,6 +111,7 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
     gateway: chatCompletionsGateway,
     repository: benchmarkRepository,
     clock,
+    eventBus,
     resultCompleter,
     onUnhandledFailure: (context, error) => {
       console.error(
@@ -124,6 +129,9 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
     attemptRunner,
     dispatchConcurrency: config.dispatchConcurrency,
   });
+  const sseHub = new SseHub(config.sseHeartbeatMs);
+  const ssePublisher = new SsePublisher({ hub: sseHub });
+  eventBus.subscribe(ssePublisher);
   eventBus.subscribe(new BenchmarkProgressLogger());
 
   return {
@@ -159,6 +167,8 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
     chatCompletionsGateway,
     attemptRunner,
     attemptScheduler,
+    sseHub,
+    ssePublisher,
     resultCompleter,
     benchmarkStarter: new BenchmarkStarter({
       modelFinder: new ModelFinder(modelRepository),

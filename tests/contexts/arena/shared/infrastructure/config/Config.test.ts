@@ -17,6 +17,7 @@ describe('loadConfig', () => {
       logLevel: 'info',
       appVersion: '0.1.0',
       dispatchConcurrency: 4,
+      sseHeartbeatMs: 15000,
     });
   });
 
@@ -29,6 +30,7 @@ describe('loadConfig', () => {
         LOG_LEVEL: 'debug',
         APP_VERSION: '9.9.9',
         DISPATCH_CONCURRENCY: '7',
+        SSE_HEARTBEAT_MS: '250',
       },
       '0.1.0',
     );
@@ -39,6 +41,7 @@ describe('loadConfig', () => {
       logLevel: 'debug',
       appVersion: '9.9.9',
       dispatchConcurrency: 7,
+      sseHeartbeatMs: 250,
     });
   });
 

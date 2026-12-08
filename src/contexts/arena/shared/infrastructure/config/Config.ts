@@ -11,6 +11,7 @@ export interface Config {
   readonly logLevel: LogLevel;
   readonly appVersion: string;
   readonly dispatchConcurrency: number;
+  readonly sseHeartbeatMs: number;
 }
 
 export class InvalidConfigError extends Error {
@@ -28,6 +29,7 @@ function buildSchema(defaultAppVersion: string) {
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
     APP_VERSION: z.string().min(1).default(defaultAppVersion),
     DISPATCH_CONCURRENCY: z.coerce.number().int().min(1).default(4),
+    SSE_HEARTBEAT_MS: z.coerce.number().int().min(1).default(15000),
   });
 }
 
@@ -38,6 +40,7 @@ function toConfig(variables: {
   LOG_LEVEL: LogLevel;
   APP_VERSION: string;
   DISPATCH_CONCURRENCY: number;
+  SSE_HEARTBEAT_MS: number;
 }): Config {
   return Object.freeze({
     databasePath: variables.DATABASE_PATH,
@@ -46,6 +49,7 @@ function toConfig(variables: {
     logLevel: variables.LOG_LEVEL,
     appVersion: variables.APP_VERSION,
     dispatchConcurrency: variables.DISPATCH_CONCURRENCY,
+    sseHeartbeatMs: variables.SSE_HEARTBEAT_MS,
   });
 }
 
@@ -61,6 +65,7 @@ export function loadConfig(
       LOG_LEVEL: environment['LOG_LEVEL'],
       APP_VERSION: environment['APP_VERSION'],
       DISPATCH_CONCURRENCY: environment['DISPATCH_CONCURRENCY'],
+      SSE_HEARTBEAT_MS: environment['SSE_HEARTBEAT_MS'],
     });
     return toConfig(parsed);
   } catch (error) {
