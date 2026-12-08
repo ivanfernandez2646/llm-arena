@@ -30,9 +30,9 @@ export interface Catalog {
   prices: PriceVersion[];
 }
 
-export type ResultStatus = 'queued' | 'running' | 'streaming' | 'succeeded' | 'failed' | 'timed_out';
-export type BenchmarkStatus = 'running' | 'succeeded' | 'partial' | 'failed';
-export type ErrorCategory = 'auth' | 'rate_limit' | 'timeout' | 'network' | 'provider';
+export type ResultStatus = 'queued' | 'running' | 'streaming' | 'succeeded' | 'failed' | 'timed_out' | 'interrupted';
+export type BenchmarkStatus = 'running' | 'succeeded' | 'partial' | 'failed' | 'interrupted';
+export type ErrorCategory = 'auth' | 'rate_limit' | 'timeout' | 'network' | 'provider' | 'interrupted';
 export type Screen = 'benchmark' | 'history' | 'analytics' | 'admin';
 
 export interface ResultError {
@@ -81,6 +81,14 @@ export interface Benchmark {
   settings: BenchmarkSettings;
   status: BenchmarkStatus;
   results: ModelResult[];
+}
+
+export interface BenchmarkSummary {
+  id: string;
+  promptExcerpt: string;
+  status: BenchmarkStatus;
+  startedAt: string;
+  modelCount: number;
 }
 
 export interface RunRequest {

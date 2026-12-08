@@ -25,6 +25,7 @@ const ERROR_MESSAGES: Record<ErrorCategory, string> = {
   timeout: 'The request exceeded the configured timeout while streaming.',
   network: 'The connection to the provider closed before the response completed.',
   provider: 'The provider returned a server error (HTTP 500).',
+  interrupted: 'The comparison was interrupted before this model could finish.',
 };
 
 const RESPONSE_SENTENCES = [

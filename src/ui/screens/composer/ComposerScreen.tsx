@@ -138,7 +138,13 @@ export function ComposerScreen({
               </h2>
               {benchmark && (
                 <p className="truncate font-mono text-xs text-ink-muted">
-                  {benchmark.id} · {formatUtcDateTime(benchmark.createdAt)}
+                  <a
+                    href={`/history/${benchmark.id}`}
+                    className="hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    {benchmark.id}
+                  </a>{' '}
+                  · {formatUtcDateTime(benchmark.createdAt)}
                 </p>
               )}
             </div>

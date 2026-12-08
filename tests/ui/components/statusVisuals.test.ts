@@ -17,9 +17,10 @@ const RESULT_STATUSES: ResultStatus[] = [
   'succeeded',
   'failed',
   'timed_out',
+  'interrupted',
 ];
-const BENCHMARK_STATUSES: BenchmarkStatus[] = ['running', 'succeeded', 'partial', 'failed'];
-const ERROR_CATEGORIES: ErrorCategory[] = ['auth', 'rate_limit', 'timeout', 'network', 'provider'];
+const BENCHMARK_STATUSES: BenchmarkStatus[] = ['running', 'succeeded', 'partial', 'failed', 'interrupted'];
+const ERROR_CATEGORIES: ErrorCategory[] = ['auth', 'rate_limit', 'timeout', 'network', 'provider', 'interrupted'];
 
 describe('status visuals', () => {
   it('gives every result status a non-empty label, icon and tone', () => {

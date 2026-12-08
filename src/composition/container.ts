@@ -36,6 +36,7 @@ import { AttemptScheduler } from '../contexts/arena/benchmarking/application/run
 import { ResultCompleter } from '../contexts/arena/benchmarking/application/complete/ResultCompleter';
 import { BenchmarkStarter } from '../contexts/arena/benchmarking/application/start/BenchmarkStarter';
 import { BenchmarkFinder } from '../contexts/arena/benchmarking/application/find/BenchmarkFinder';
+import { BenchmarkLister } from '../contexts/arena/benchmarking/application/find/BenchmarkLister';
 import { CostEstimator } from '../contexts/arena/pricing/application/calculate/CostEstimator';
 
 export interface Container {
@@ -66,6 +67,7 @@ export interface Container {
   resultCompleter: ResultCompleter;
   benchmarkStarter: BenchmarkStarter;
   benchmarkFinder: BenchmarkFinder;
+  benchmarkLister: BenchmarkLister;
   credentialConfigured(apiKeyEnv: string): boolean;
   close(): Promise<void>;
 }
@@ -181,6 +183,7 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
       attemptScheduler,
     }),
     benchmarkFinder: new BenchmarkFinder(benchmarkRepository),
+    benchmarkLister: new BenchmarkLister(benchmarkRepository),
     credentialConfigured,
     close: async () => {
       await db.destroy();

@@ -3,6 +3,7 @@ import { InactiveProvider } from '../../../contexts/arena/catalog/domain/Inactiv
 import { ModelNotFound } from '../../../contexts/arena/catalog/domain/ModelNotFound';
 import { BenchmarkNotFound } from '../../../contexts/arena/benchmarking/domain/BenchmarkNotFound';
 import { InvalidModelSelection } from '../../../contexts/arena/benchmarking/domain/InvalidModelSelection';
+import { InvalidPagination } from '../../../contexts/arena/benchmarking/domain/InvalidPagination';
 import { DuplicateModelResult } from '../../../contexts/arena/benchmarking/domain/DuplicateModelResult';
 import { InvalidPrompt } from '../../../contexts/arena/benchmarking/domain/InvalidPrompt';
 import { InvalidArgumentError } from '../../../contexts/arena/shared/domain/InvalidArgumentError';
@@ -22,6 +23,9 @@ export function benchmarkDomainErrorResponse(error: unknown): Response {
   }
   if (error instanceof InactiveModel || error instanceof InactiveProvider) {
     return errorResponse(422, 'VALIDATION_ERROR', error.message, { modelIds: error.message });
+  }
+  if (error instanceof InvalidPagination) {
+    return errorResponse(422, 'VALIDATION_ERROR', error.message, { [error.field]: error.message });
   }
   if (error instanceof InvalidArgumentError) {
     return errorResponse(422, 'VALIDATION_ERROR', error.message);

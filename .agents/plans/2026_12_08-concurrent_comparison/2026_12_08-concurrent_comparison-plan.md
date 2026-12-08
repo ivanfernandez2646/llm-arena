@@ -14,10 +14,10 @@ implemented_by:
   tool: "Claude Code"
   model:
     name: "GLM"
-    version: "5.3"
+    version: "5.3-flash"
     reasoning_effort: "high"
 
-last_implementation_at: "2026-12-08T12:00:00Z"
+last_implementation_at: "2026-12-08T10:41:06Z"
 has_completed_all_phases: "false"
 ---
 
@@ -93,17 +93,17 @@ Description: publish post-commit domain events and stream them to the browser so
 
 Description: a paginated, status-filtered history API plus `/history` and `/history/[id]` backed by it, with reattachment for running benchmarks and immutable snapshots. Status filter and pagination only; no date, provider or model filters in this slice.
 
-- [ ] Add `BenchmarkRepository.list(criteria)` and its SQLite implementation: 1-based `page`, `pageSize` (default 20, max 100), optional `status`, ordered by `startedAt DESC, id DESC`, returning items plus `totalItems`.
-- [ ] Create `application/find/BenchmarkLister.ts` returning the pagination envelope; `422` for invalid pagination, out-of-range `pageSize` or unknown status values.
-- [ ] Add `GET` to [benchmarks/index.ts](../../../src/pages/api/benchmarks/index.ts): response `{ items, page, pageSize, totalItems, totalPages }` where items are summary snapshots (id, prompt excerpt, status, started time, model count) with no response text. `GET /api/benchmarks/:id` keeps the full snapshot contract.
-- [ ] Frontend: `/history` fetches the real list with pagination controls and a status filter, prompt excerpt bounded, loading, error and empty states. `/history/[id]` fetches via `fetchBenchmark`, reattaches through `useBenchmarkStream` when the benchmark is non-terminal, and renders the not-found state on API `404`. Drop `mockHistory` from both history pages (analytics keeps its mocks until slice 006).
-- [ ] Composer: after the `202`, navigate to or render the benchmark by ID and open the stream (already from Phase 2; verify the history detail route is reachable and linked).
-- [ ] UI copies: pagination labels, status filter labels, excerpt ellipsis, and reconnect copy already in `ConnectionLostNotice`.
-- [ ] Tests:
+- [x] Add `BenchmarkRepository.list(criteria)` and its SQLite implementation: 1-based `page`, `pageSize` (default 20, max 100), optional `status`, ordered by `startedAt DESC, id DESC`, returning items plus `totalItems`.
+- [x] Create `application/find/BenchmarkLister.ts` returning the pagination envelope; `422` for invalid pagination, out-of-range `pageSize` or unknown status values.
+- [x] Add `GET` to [benchmarks/index.ts](../../../src/pages/api/benchmarks/index.ts): response `{ items, page, pageSize, totalItems, totalPages }` where items are summary snapshots (id, prompt excerpt, status, started time, model count) with no response text. `GET /api/benchmarks/:id` keeps the full snapshot contract.
+- [x] Frontend: `/history` fetches the real list with pagination controls and a status filter, prompt excerpt bounded, loading, error and empty states. `/history/[id]` fetches via `fetchBenchmark`, reattaches through `useBenchmarkStream` when the benchmark is non-terminal, and renders the not-found state on API `404`. Drop `mockHistory` from both history pages (analytics keeps its mocks until slice 006).
+- [x] Composer: after the `202`, navigate to or render the benchmark by ID and open the stream (already from Phase 2; verify the history detail route is reachable and linked).
+- [x] UI copies: pagination labels, status filter labels, excerpt ellipsis, and reconnect copy already in `ConnectionLostNotice`.
+- [x] Tests:
   - `tests/http/benchmarks-history.e2e.test.ts`: pagination defaults and maximums; ordering `startedAt DESC, id DESC`; status filter composes; invalid pagination or unknown status means `422`; summary items omit response text; detail returns the full snapshot and `404` for an unknown ID.
   - UI extracted-logic tests: pagination/filter state transitions, prompt excerpt bounding, per-model summary counting.
   - Update `tests/http/historyPage.e2e.test.ts`, which currently asserts the mock-based page.
-- [ ] Verify the changes in terms of typechecking, linting and tests using the project's verification command (look it up in the AGENTS.md file or the project configuration). Fix issues if any.
+- [x] Verify the changes in terms of typechecking, linting and tests using the project's verification command (look it up in the AGENTS.md file or the project configuration). Fix issues if any.
 - [ ] STOP. Present the changes to the user for review and suggest commit messages (or pull request titles, when the phases are implemented through pull requests). Do NOT proceed to the next phase until the user explicitly asks.
 
 ### Phase 4: Startup recovery and graceful shutdown
@@ -123,6 +123,6 @@ Description: on start, unfinished results become `interrupted` with their partia
 
 ## Next step
 
-Run `/codely-plan_phase-implement @.agents/plans/2026_12_08-concurrent_comparison/2026_12_08-concurrent_comparison-plan.md` to implement Phase 3.
+Run `/codely-plan_phase-implement @.agents/plans/2026_12_08-concurrent_comparison/2026_12_08-concurrent_comparison-plan.md` to implement Phase 4.
 
-Progress streamed live frame by frame, thanks to [Codely](https://codely.com) AI tooling. 📡 < 🏁 < 🐢 💨
+History reopened from real persisted snapshots, thanks to [Codely](https://codely.com) AI tooling. 🗂️ < 📡 < 🏁 < 🐢 💨

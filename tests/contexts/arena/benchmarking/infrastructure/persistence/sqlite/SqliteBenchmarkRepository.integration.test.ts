@@ -569,4 +569,172 @@ describe('SqliteBenchmarkRepository', () => {
         .execute();
     }
   });
+
+  describe('list', () => {
+    async function insertListBenchmark(options: {
+      id: string;
+      prompt: string;
+      status: string;
+      startedAt: string;
+      resultIds: string[];
+    }): Promise<void> {
+      await db
+        .insertInto('benchmarks')
+        .values({
+          id: options.id,
+          prompt: options.prompt,
+          common_settings_json: JSON.stringify(CommonSettings.default().primitives),
+          status: options.status,
+          started_at: options.startedAt,
+          finished_at: null,
+          revision: 0,
+          created_at: options.startedAt,
+        })
+        .execute();
+      for (const resultId of options.resultIds) {
+        await db
+          .insertInto('benchmark_results')
+          .values({
+            id: resultId,
+            benchmark_id: options.id,
+            model_id: null,
+            provider_name_snapshot: 'Fixture Host',
+            provider_protocol_snapshot: 'openai_chat_completions',
+            model_display_name_snapshot: 'Fixture model',
+            external_model_id_snapshot: 'fixture-model',
+            price_id_snapshot: null,
+            input_rate_snapshot: null,
+            output_rate_snapshot: null,
+            status: 'succeeded',
+            response_text: 'Paris',
+            error_category: null,
+            error_message: null,
+            provider_http_status: null,
+            provider_request_id: null,
+            ttft_ms: null,
+            total_ms: null,
+            generation_tps: null,
+            input_tokens: null,
+            output_tokens: null,
+            usage_source: 'none',
+            estimated_cost_usd: null,
+            cost_state: 'unavailable',
+            cost_unavailable_reason: 'no_usage',
+            provider_cost: null,
+            provider_cost_unit: null,
+            started_at: null,
+            finished_at: null,
+            revision: 1,
+            created_at: options.startedAt,
+            updated_at: options.startedAt,
+          })
+          .execute();
+      }
+    }
+
+    it('returns summaries ordered by startedAt DESC with id DESC as tie-break, plus model counts and totalItems', async () => {
+      await insertListBenchmark({
+        id: 'bm-old',
+        prompt: 'Older comparison',
+        status: 'succeeded',
+        startedAt: '2026-12-01T10:00:00.000Z',
+        resultIds: ['bm-old-r1', 'bm-old-r2'],
+      });
+      await insertListBenchmark({
+        id: 'bm-new-a',
+        prompt: 'Newer comparison A',
+        status: 'failed',
+        startedAt: '2026-12-02T10:00:00.000Z',
+        resultIds: ['bm-new-a-r1'],
+      });
+      await insertListBenchmark({
+        id: 'bm-new-b',
+        prompt: 'Newer comparison B',
+        status: 'running',
+        startedAt: '2026-12-02T10:00:00.000Z',
+        resultIds: [],
+      });
+
+      const page = await repository.list({ page: 1, pageSize: 20, status: null });
+
+      expect(page.items.map((item) => item.id)).toEqual(['bm-new-b', 'bm-new-a', 'bm-old']);
+      expect(page.items.map((item) => item.modelCount)).toEqual([0, 1, 2]);
+      expect(page.items.map((item) => item.status)).toEqual(['running', 'failed', 'succeeded']);
+      expect(page.items.map((item) => item.startedAt)).toEqual([
+        '2026-12-02T10:00:00.000Z',
+        '2026-12-02T10:00:00.000Z',
+        '2026-12-01T10:00:00.000Z',
+      ]);
+      expect(page.items.find((item) => item.id === 'bm-old')?.prompt).toBe('Older comparison');
+      expect(page.totalItems).toBe(3);
+    });
+
+    it('slices the requested page with limit and offset', async () => {
+      await insertListBenchmark({
+        id: 'bm-1',
+        prompt: 'First',
+        status: 'succeeded',
+        startedAt: '2026-12-01T10:00:00.000Z',
+        resultIds: [],
+      });
+      await insertListBenchmark({
+        id: 'bm-2',
+        prompt: 'Second',
+        status: 'failed',
+        startedAt: '2026-12-02T10:00:00.000Z',
+        resultIds: [],
+      });
+      await insertListBenchmark({
+        id: 'bm-3',
+        prompt: 'Third',
+        status: 'running',
+        startedAt: '2026-12-03T10:00:00.000Z',
+        resultIds: [],
+      });
+
+      const secondPage = await repository.list({ page: 2, pageSize: 2, status: null });
+
+      expect(secondPage.items.map((item) => item.id)).toEqual(['bm-1']);
+      expect(secondPage.totalItems).toBe(3);
+
+      const beyondLast = await repository.list({ page: 5, pageSize: 2, status: null });
+
+      expect(beyondLast.items).toEqual([]);
+      expect(beyondLast.totalItems).toBe(3);
+    });
+
+    it('composes the status filter with pagination and counts only the matching rows', async () => {
+      await insertListBenchmark({
+        id: 'bm-failed-1',
+        prompt: 'Failed one',
+        status: 'failed',
+        startedAt: '2026-12-01T10:00:00.000Z',
+        resultIds: [],
+      });
+      await insertListBenchmark({
+        id: 'bm-failed-2',
+        prompt: 'Failed two',
+        status: 'failed',
+        startedAt: '2026-12-02T10:00:00.000Z',
+        resultIds: [],
+      });
+      await insertListBenchmark({
+        id: 'bm-succeeded',
+        prompt: 'Succeeded one',
+        status: 'succeeded',
+        startedAt: '2026-12-03T10:00:00.000Z',
+        resultIds: [],
+      });
+
+      const failedPage = await repository.list({ page: 1, pageSize: 1, status: 'failed' });
+
+      expect(failedPage.items.map((item) => item.id)).toEqual(['bm-failed-2']);
+      expect(failedPage.totalItems).toBe(2);
+
+      const succeededPage = await repository.list({ page: 1, pageSize: 20, status: 'succeeded' });
+
+      expect(succeededPage.items.map((item) => item.id)).toEqual(['bm-succeeded']);
+      expect(succeededPage.totalItems).toBe(1);
+    });
+  });
 });

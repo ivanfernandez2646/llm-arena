@@ -6,6 +6,9 @@ import { Benchmark, type BenchmarkPrimitives } from '../../../domain/Benchmark';
 import type { BenchmarkResult, BenchmarkResultPrimitives } from '../../../domain/BenchmarkResult';
 import type { BenchmarkRepository } from '../../../domain/BenchmarkRepository';
 import type { BenchmarkId } from '../../../domain/BenchmarkId';
+import type { BenchmarkListCriteria } from '../../../domain/BenchmarkListCriteria';
+import type { BenchmarkListPage } from '../../../domain/BenchmarkListPage';
+import type { BenchmarkSummaryPrimitives } from '../../../domain/BenchmarkSummary';
 
 const TERMINAL_RESULT_STATUSES = new Set(['succeeded', 'failed', 'timed_out', 'interrupted']);
 
@@ -42,6 +45,38 @@ export class SqliteBenchmarkRepository implements BenchmarkRepository {
       ...toBenchmarkPrimitives(benchmarkRow),
       results: resultRows.map(toResultPrimitives),
     });
+  }
+
+  async list(criteria: BenchmarkListCriteria): Promise<BenchmarkListPage> {
+    const offset = (criteria.page - 1) * criteria.pageSize;
+    const rows = await this.db
+      .selectFrom('benchmarks')
+      .select((eb) => [
+        'id',
+        'prompt',
+        'status',
+        'started_at',
+        eb
+          .selectFrom('benchmark_results')
+          .select(eb.fn.countAll<number>().as('model_count'))
+          .whereRef('benchmark_results.benchmark_id', '=', 'benchmarks.id')
+          .as('model_count'),
+      ])
+      .$if(criteria.status !== null, (qb) => qb.where('status', '=', criteria.status as string))
+      .orderBy('started_at', 'desc')
+      .orderBy('id', 'desc')
+      .limit(criteria.pageSize)
+      .offset(offset)
+      .execute();
+    const totalRow = await this.db
+      .selectFrom('benchmarks')
+      .select((eb) => eb.fn.countAll<number>().as('total_items'))
+      .$if(criteria.status !== null, (qb) => qb.where('status', '=', criteria.status as string))
+      .executeTakeFirst();
+    return {
+      items: rows.map(toSummaryPrimitives),
+      totalItems: totalRow?.total_items ?? 0,
+    };
   }
 
   async saveResultCheckpoint(result: BenchmarkResult): Promise<void> {
@@ -102,6 +137,22 @@ export class SqliteBenchmarkRepository implements BenchmarkRepository {
         .execute();
     });
   }
+}
+
+function toSummaryPrimitives(row: {
+  id: string;
+  prompt: string;
+  status: string;
+  started_at: string;
+  model_count: number | null;
+}): BenchmarkSummaryPrimitives {
+  return {
+    id: row.id,
+    prompt: row.prompt,
+    status: row.status as BenchmarkPrimitives['status'],
+    startedAt: row.started_at,
+    modelCount: row.model_count ?? 0,
+  };
 }
 
 function toBenchmarkRow(primitives: BenchmarkPrimitives) {

@@ -1,5 +1,8 @@
 import type { BenchmarkPrimitives } from '../../../contexts/arena/benchmarking/domain/Benchmark';
 import type { BenchmarkResultPrimitives } from '../../../contexts/arena/benchmarking/domain/BenchmarkResult';
+import type { BenchmarkSummaryPrimitives } from '../../../contexts/arena/benchmarking/domain/BenchmarkSummary';
+import type { BenchmarkListerResult } from '../../../contexts/arena/benchmarking/application/find/BenchmarkLister';
+import { toPromptExcerpt } from './promptExcerpt';
 import type { ProviderCostUnit } from '../../../contexts/arena/benchmarking/domain/ProviderReportedCost';
 import type { ErrorCategoryValue } from '../../../contexts/arena/benchmarking/domain/ErrorCategory';
 import type { ResultStatusValue } from '../../../contexts/arena/benchmarking/domain/ResultStatus';
@@ -54,6 +57,42 @@ export interface BenchmarkResource {
   revision: number;
   createdAt: string;
   results: BenchmarkResultResource[];
+}
+
+export interface BenchmarkSummaryResource {
+  id: string;
+  promptExcerpt: string;
+  status: string;
+  startedAt: string;
+  modelCount: number;
+}
+
+export interface BenchmarkListResource {
+  items: BenchmarkSummaryResource[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+}
+
+export function toBenchmarkSummaryResource(summary: BenchmarkSummaryPrimitives): BenchmarkSummaryResource {
+  return {
+    id: summary.id,
+    promptExcerpt: toPromptExcerpt(summary.prompt),
+    status: summary.status,
+    startedAt: summary.startedAt,
+    modelCount: summary.modelCount,
+  };
+}
+
+export function toBenchmarkListResource(listing: BenchmarkListerResult): BenchmarkListResource {
+  return {
+    items: listing.items.map(toBenchmarkSummaryResource),
+    page: listing.page,
+    pageSize: listing.pageSize,
+    totalItems: listing.totalItems,
+    totalPages: listing.totalPages,
+  };
 }
 
 export function toBenchmarkResource(benchmark: BenchmarkPrimitives): BenchmarkResource {

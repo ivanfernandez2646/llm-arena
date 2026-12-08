@@ -8,7 +8,7 @@ import {
   zodFieldErrors,
   type FieldErrors,
 } from './errorResponse';
-import { toBenchmarkResource } from './benchmarkResource';
+import { toBenchmarkListResource, toBenchmarkResource } from './benchmarkResource';
 
 const createBenchmarkSchema = z.strictObject({
   prompt: z.string(),
@@ -16,6 +16,36 @@ const createBenchmarkSchema = z.strictObject({
     .array(z.string().min(1, 'modelIds entries must be non-empty'))
     .min(1, 'at least one model ID is required'),
 });
+
+const listQuerySchema = z.strictObject({
+  page: z.coerce.number().optional(),
+  pageSize: z.coerce.number().optional(),
+  status: z.string().optional(),
+});
+
+export const GET: APIRoute = async ({ request }) => {
+  const url = new URL(request.url);
+  const parsed = listQuerySchema.safeParse(Object.fromEntries(url.searchParams));
+  if (!parsed.success) {
+    const fields: FieldErrors = zodFieldErrors(parsed.error);
+    return errorResponse(422, 'VALIDATION_ERROR', 'Invalid benchmark list query', fields);
+  }
+
+  try {
+    const container = await getContainer();
+    const listing = await container.benchmarkLister.execute({
+      page: parsed.data.page ?? null,
+      pageSize: parsed.data.pageSize ?? null,
+      status: parsed.data.status ?? null,
+    });
+    return new Response(JSON.stringify(toBenchmarkListResource(listing)), {
+      status: 200,
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+    });
+  } catch (error) {
+    return benchmarkDomainErrorResponse(error);
+  }
+};
 
 export const POST: APIRoute = async ({ request }) => {
   let body: unknown;

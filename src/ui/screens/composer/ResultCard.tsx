@@ -113,6 +113,7 @@ function EmptyResponseText({ status }: { status: ResultStatus }) {
     succeeded: 'Empty response (0 output tokens).',
     failed: 'No response. The request failed before any tokens arrived.',
     timed_out: 'No response. The request timed out before any tokens arrived.',
+    interrupted: 'No response. The run was interrupted before this model could finish.',
   };
   return <span className="text-ink-muted">{messages[status]}</span>;
 }

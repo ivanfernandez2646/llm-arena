@@ -8,12 +8,14 @@ import type {
   Benchmark,
   BenchmarkSettings,
   BenchmarkStatus,
+  BenchmarkSummary,
   ErrorCategory,
   ModelMetrics,
   ModelResult,
   ResultError,
   ResultStatus,
 } from '../domain/types';
+import type { BenchmarkSummaryResource } from '../../pages/api/benchmarks/benchmarkResource';
 
 export function toBenchmark(resource: BenchmarkResource): Benchmark {
   return {
@@ -42,6 +44,8 @@ function toBenchmarkStatus(status: string): BenchmarkStatus {
       return 'succeeded';
     case 'partial_failure':
       return 'partial';
+    case 'interrupted':
+      return 'interrupted';
     default:
       return 'failed';
   }
@@ -78,8 +82,9 @@ function toResultStatus(status: ResultStatusValue): ResultStatus {
     case 'timed_out':
       return 'timed_out';
     case 'failed':
-    case 'interrupted':
       return 'failed';
+    case 'interrupted':
+      return 'interrupted';
   }
 }
 
@@ -103,6 +108,16 @@ function toResultError(error: BenchmarkResultResource['error']): ResultError | n
   };
 }
 
+export function toBenchmarkSummary(resource: BenchmarkSummaryResource): BenchmarkSummary {
+  return {
+    id: resource.id,
+    promptExcerpt: resource.promptExcerpt,
+    status: toBenchmarkStatus(resource.status),
+    startedAt: resource.startedAt,
+    modelCount: resource.modelCount,
+  };
+}
+
 function toErrorCategory(category: ErrorCategoryValue | null): ErrorCategory {
   switch (category) {
     case 'authentication':
@@ -114,6 +129,8 @@ function toErrorCategory(category: ErrorCategoryValue | null): ErrorCategory {
       return 'timeout';
     case 'network':
       return 'network';
+    case 'interrupted':
+      return 'interrupted';
     default:
       return 'provider';
   }

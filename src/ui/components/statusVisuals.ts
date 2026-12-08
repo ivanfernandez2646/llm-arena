@@ -14,6 +14,7 @@ export const resultStatusVisuals: Record<ResultStatus, StatusVisual> = {
   succeeded: { label: 'Succeeded', icon: 'check', toneClassName: 'border-success/40 bg-success/10 text-success' },
   failed: { label: 'Failed', icon: 'x', toneClassName: 'border-danger/40 bg-danger/10 text-danger' },
   timed_out: { label: 'Timed out', icon: 'clock', toneClassName: 'border-warning/40 bg-warning/10 text-warning' },
+  interrupted: { label: 'Interrupted', icon: 'alert', toneClassName: 'border-line bg-raised text-ink-muted' },
 };
 
 export const benchmarkStatusVisuals: Record<BenchmarkStatus, StatusVisual> = {
@@ -21,6 +22,7 @@ export const benchmarkStatusVisuals: Record<BenchmarkStatus, StatusVisual> = {
   succeeded: { label: 'Succeeded', icon: 'check', toneClassName: 'border-success/40 bg-success/10 text-success' },
   partial: { label: 'Partial', icon: 'alert', toneClassName: 'border-warning/40 bg-warning/10 text-warning' },
   failed: { label: 'Failed', icon: 'x', toneClassName: 'border-danger/40 bg-danger/10 text-danger' },
+  interrupted: { label: 'Interrupted', icon: 'alert', toneClassName: 'border-line bg-raised text-ink-muted' },
 };
 
 export const errorCategoryLabels: Record<ErrorCategory, string> = {
@@ -29,4 +31,5 @@ export const errorCategoryLabels: Record<ErrorCategory, string> = {
   timeout: 'Timeout',
   network: 'Network',
   provider: 'Provider',
+  interrupted: 'Interrupted',
 };
