@@ -279,4 +279,37 @@ describe('OpenAiChatCompletionsGateway', () => {
     expect(result).toMatchObject({ ok: false, category: 'timeout', text: null, ttftMs: null });
     expect(JSON.stringify(result)).not.toContain(SECRET_VALUE);
   }, 2000);
+
+  it('abortActive cancels every in-flight provider request and the attempt settles quickly', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(((_input: RequestInfo | URL, init: RequestInit = {}) => {
+        return new Promise<Response>((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () => {
+            reject(Object.assign(new Error('This operation was aborted'), { name: 'AbortError' }));
+          });
+        });
+      }) as unknown as typeof fetch),
+    );
+    const gateway = new OpenAiChatCompletionsGateway({
+      clock: new ScriptedClock([0, 5, 100]),
+      appVersion: '0.1.0',
+      environment: { [SECRET_ENV]: SECRET_VALUE },
+    });
+
+    const first = gateway.execute(baseRequest({ onProgress: () => undefined }));
+    const second = gateway.execute(baseRequest({ onProgress: () => undefined }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    gateway.abortActive();
+
+    const results = await Promise.all([first, second]);
+    for (const result of results) {
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.category).toBe('timeout');
+      }
+    }
+    expect(JSON.stringify(results)).not.toContain(SECRET_VALUE);
+  }, 2000);
 });

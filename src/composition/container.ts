@@ -37,6 +37,8 @@ import { ResultCompleter } from '../contexts/arena/benchmarking/application/comp
 import { BenchmarkStarter } from '../contexts/arena/benchmarking/application/start/BenchmarkStarter';
 import { BenchmarkFinder } from '../contexts/arena/benchmarking/application/find/BenchmarkFinder';
 import { BenchmarkLister } from '../contexts/arena/benchmarking/application/find/BenchmarkLister';
+import { InterruptedBenchmarksRecoverer } from '../contexts/arena/benchmarking/application/recover/InterruptedBenchmarksRecoverer';
+import { registerGracefulShutdown } from './gracefulShutdown';
 import { CostEstimator } from '../contexts/arena/pricing/application/calculate/CostEstimator';
 
 export interface Container {
@@ -68,6 +70,7 @@ export interface Container {
   benchmarkStarter: BenchmarkStarter;
   benchmarkFinder: BenchmarkFinder;
   benchmarkLister: BenchmarkLister;
+  interruptedBenchmarksRecoverer: InterruptedBenchmarksRecoverer;
   credentialConfigured(apiKeyEnv: string): boolean;
   close(): Promise<void>;
 }
@@ -91,6 +94,11 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
   const modelRepository = new SqliteModelRepository(db);
   const priceVersionRepository = new SqlitePriceVersionRepository(db);
   const benchmarkRepository = new SqliteBenchmarkRepository(db);
+
+  // Operator ordering is explicit: migrations stay a manual pre-step (npm run db:migrate),
+  // then startup recovery reconciles non-terminal work before any request is handled.
+  const interruptedBenchmarksRecoverer = new InterruptedBenchmarksRecoverer(benchmarkRepository, clock);
+  await interruptedBenchmarksRecoverer.execute();
 
   const credentialConfigured = (apiKeyEnv: string): boolean => {
     const value = environment[apiKeyEnv];
@@ -184,6 +192,7 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
     }),
     benchmarkFinder: new BenchmarkFinder(benchmarkRepository),
     benchmarkLister: new BenchmarkLister(benchmarkRepository),
+    interruptedBenchmarksRecoverer,
     credentialConfigured,
     close: async () => {
       await db.destroy();
@@ -195,7 +204,10 @@ let containerPromise: Promise<Container> | null = null;
 
 // Lazily initialised so importing a page never opens the database at module load.
 export function getContainer(): Promise<Container> {
-  containerPromise ??= createContainer();
+  containerPromise ??= createContainer().then((container) => {
+    registerGracefulShutdown(container);
+    return container;
+  });
   return containerPromise;
 }
 

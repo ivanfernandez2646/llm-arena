@@ -737,4 +737,173 @@ describe('SqliteBenchmarkRepository', () => {
       expect(succeededPage.totalItems).toBe(1);
     });
   });
+
+  describe('startup recovery', () => {
+    const RECOVERED_AT = '2026-12-08T11:30:00.000Z';
+
+    async function insertResult(options: {
+      resultId: string;
+      status: string;
+      revision: number;
+      responseText?: string | null;
+      ttftMs?: number | null;
+      totalMs?: number | null;
+      inputTokens?: number | null;
+      outputTokens?: number | null;
+    }): Promise<void> {
+      await db
+        .insertInto('benchmark_results')
+        .values({
+          id: options.resultId,
+          benchmark_id: '99999999-0000-4000-8000-000000000001',
+          model_id: null,
+          provider_name_snapshot: 'Recovery Host',
+          provider_protocol_snapshot: 'openai_chat_completions',
+          model_display_name_snapshot: 'Recovery model',
+          external_model_id_snapshot: 'recovery-model',
+          price_id_snapshot: null,
+          input_rate_snapshot: null,
+          output_rate_snapshot: null,
+          status: options.status,
+          response_text: options.responseText ?? null,
+          error_category: null,
+          error_message: null,
+          provider_http_status: null,
+          provider_request_id: null,
+          ttft_ms: options.ttftMs ?? null,
+          total_ms: options.totalMs ?? null,
+          generation_tps: null,
+          input_tokens: options.inputTokens ?? null,
+          output_tokens: options.outputTokens ?? null,
+          usage_source: options.inputTokens === undefined ? 'none' : 'provider_reported',
+          estimated_cost_usd: null,
+          cost_state: 'unavailable',
+          cost_unavailable_reason: 'no_usage',
+          provider_cost: null,
+          provider_cost_unit: null,
+          started_at: options.status === 'pending' ? null : STARTED_AT,
+          finished_at: null,
+          revision: options.revision,
+          created_at: STARTED_AT,
+          updated_at: STARTED_AT,
+        })
+        .execute();
+    }
+
+    async function insertBenchmarkFixture(status: string, revision: number): Promise<void> {
+      await db
+        .insertInto('benchmarks')
+        .values({
+          id: '99999999-0000-4000-8000-000000000001',
+          prompt: 'Recovery fixture',
+          common_settings_json: JSON.stringify(CommonSettings.default().primitives),
+          status,
+          started_at: STARTED_AT,
+          finished_at: null,
+          revision,
+          created_at: STARTED_AT,
+        })
+        .execute();
+    }
+
+    async function resultRowById(resultId: string) {
+      const row = await db
+        .selectFrom('benchmark_results')
+        .select(['id', 'status', 'error_category', 'error_message', 'finished_at', 'revision', 'response_text', 'ttft_ms', 'total_ms', 'input_tokens', 'output_tokens'])
+        .where('id', '=', resultId)
+        .executeTakeFirst();
+      if (!row) {
+        throw new Error(`missing result ${resultId}`);
+      }
+      return row;
+    }
+
+    it('finds only pending, running and streaming result ids', async () => {
+      await insertBenchmarkFixture('running', 0);
+      await insertResult({ resultId: 'c0000000-0000-4000-8000-000000000001', status: 'pending', revision: 0 });
+      await insertResult({ resultId: 'c0000000-0000-4000-8000-000000000002', status: 'running', revision: 1 });
+      await insertResult({ resultId: 'c0000000-0000-4000-8000-000000000003', status: 'streaming', revision: 2 });
+      await insertResult({ resultId: 'c0000000-0000-4000-8000-000000000004', status: 'succeeded', revision: 3 });
+      await insertResult({ resultId: 'c0000000-0000-4000-8000-000000000005', status: 'failed', revision: 2 });
+
+      const ids = await repository.findNonTerminalResultIds();
+
+      expect(ids.map((id) => id.value)).toEqual([
+        'c0000000-0000-4000-8000-000000000001',
+        'c0000000-0000-4000-8000-000000000002',
+        'c0000000-0000-4000-8000-000000000003',
+      ]);
+    });
+
+    it('marks non-terminal results interrupted, preserves partial data and recomputes the aggregate in one commit', async () => {
+      await insertBenchmarkFixture('running', 4);
+      await insertResult({ resultId: 'c0000000-0000-4000-8000-000000000004', status: 'succeeded', revision: 5, responseText: 'Full', ttftMs: 100, totalMs: 1200, inputTokens: 10, outputTokens: 30 });
+      await insertResult({ resultId: 'c0000000-0000-4000-8000-000000000003', status: 'streaming', revision: 3, responseText: 'Partial text kept', ttftMs: 150, inputTokens: 8 });
+
+      const ids = await repository.findNonTerminalResultIds();
+      await repository.reconcileInterrupted(ids, RECOVERED_AT);
+
+      const interrupted = await resultRowById('c0000000-0000-4000-8000-000000000003');
+      expect(interrupted.status).toBe('interrupted');
+      expect(interrupted.error_category).toBe('interrupted');
+      expect(interrupted.error_message).toBe('The attempt was interrupted before it could finish');
+      expect(interrupted.finished_at).toBe(RECOVERED_AT);
+      expect(interrupted.revision).toBe(4);
+      expect(interrupted.response_text).toBe('Partial text kept');
+      expect(interrupted.ttft_ms).toBe(150);
+      expect(interrupted.input_tokens).toBe(8);
+
+      const untouched = await resultRowById('c0000000-0000-4000-8000-000000000004');
+      expect(untouched.status).toBe('succeeded');
+      expect(untouched.revision).toBe(5);
+      expect(untouched.finished_at).toBeNull();
+
+      const benchmarkRow = await db
+        .selectFrom('benchmarks')
+        .select(['status', 'finished_at', 'revision'])
+        .where('id', '=', '99999999-0000-4000-8000-000000000001')
+        .executeTakeFirst();
+      expect(benchmarkRow?.status).toBe('partial_failure');
+      expect(benchmarkRow?.finished_at).toBe(RECOVERED_AT);
+      expect(benchmarkRow?.revision).toBe(5);
+    });
+
+    it('computes an interrupted aggregate when no result succeeded and a failed sibling stays failed', async () => {
+      await insertBenchmarkFixture('running', 1);
+      await insertResult({ resultId: 'c0000000-0000-4000-8000-000000000005', status: 'failed', revision: 2, totalMs: 300 });
+      await insertResult({ resultId: 'c0000000-0000-4000-8000-000000000001', status: 'pending', revision: 0 });
+
+      const ids = await repository.findNonTerminalResultIds();
+      await repository.reconcileInterrupted(ids, RECOVERED_AT);
+
+      const benchmarkRow = await db
+        .selectFrom('benchmarks')
+        .select(['status', 'revision'])
+        .where('id', '=', '99999999-0000-4000-8000-000000000001')
+        .executeTakeFirst();
+      expect(benchmarkRow?.status).toBe('interrupted');
+      expect(benchmarkRow?.revision).toBe(2);
+    });
+
+    it('is idempotent: reconciling twice does not bump revisions again', async () => {
+      await insertBenchmarkFixture('running', 0);
+      await insertResult({ resultId: 'c0000000-0000-4000-8000-000000000002', status: 'running', revision: 1 });
+
+      const firstIds = await repository.findNonTerminalResultIds();
+      await repository.reconcileInterrupted(firstIds, RECOVERED_AT);
+      const secondIds = await repository.findNonTerminalResultIds();
+      await repository.reconcileInterrupted(secondIds, RECOVERED_AT);
+
+      expect(secondIds).toEqual([]);
+      const result = await resultRowById('c0000000-0000-4000-8000-000000000002');
+      expect(result.status).toBe('interrupted');
+      expect(result.revision).toBe(2);
+      const benchmarkRow = await db
+        .selectFrom('benchmarks')
+        .select(['status', 'revision'])
+        .where('id', '=', '99999999-0000-4000-8000-000000000001')
+        .executeTakeFirst();
+      expect(benchmarkRow?.revision).toBe(1);
+    });
+  });
 });

@@ -4,6 +4,7 @@ import type { BenchmarkRepository } from '../../domain/BenchmarkRepository';
 import type { BenchmarkResult } from '../../domain/BenchmarkResult';
 import type { BenchmarkListCriteria } from '../../domain/BenchmarkListCriteria';
 import type { BenchmarkListPage } from '../../domain/BenchmarkListPage';
+import type { BenchmarkResultId } from '../../domain/BenchmarkResultId';
 
 export interface SavedTerminalResult {
   result: BenchmarkResult;
@@ -17,6 +18,8 @@ export class BenchmarkRepositoryMock implements BenchmarkRepository {
   readonly listCalls: BenchmarkListCriteria[] = [];
   private readonly byId = new Map<string, Benchmark>();
   private listPage: BenchmarkListPage = { items: [], totalItems: 0 };
+  nonTerminalResultIds: BenchmarkResultId[] = [];
+  reconcileCalls = 0;
 
   willFind(id: string, benchmark: Benchmark | null): this {
     if (benchmark !== null) {
@@ -43,6 +46,14 @@ export class BenchmarkRepositoryMock implements BenchmarkRepository {
   async list(criteria: BenchmarkListCriteria): Promise<BenchmarkListPage> {
     this.listCalls.push(criteria);
     return this.listPage;
+  }
+
+  async findNonTerminalResultIds(): Promise<BenchmarkResultId[]> {
+    return this.nonTerminalResultIds;
+  }
+
+  async reconcileInterrupted(): Promise<void> {
+    this.reconcileCalls += 1;
   }
 
   async saveResultCheckpoint(result: BenchmarkResult): Promise<void> {

@@ -17,8 +17,8 @@ implemented_by:
     version: "5.3-flash"
     reasoning_effort: "high"
 
-last_implementation_at: "2026-12-08T10:41:06Z"
-has_completed_all_phases: "false"
+last_implementation_at: "2026-12-08T11:55:30Z"
+has_completed_all_phases: "true"
 ---
 
 # Concurrent Comparison, SSE and History (spec 005)
@@ -110,19 +110,19 @@ Description: a paginated, status-filtered history API plus `/history` and `/hist
 
 Description: on start, unfinished results become `interrupted` with their partial data preserved and aggregates recomputed, without replaying provider requests. On shutdown, the scheduler stops, active provider requests abort and terminal state flushes.
 
-- [ ] Extend `BenchmarkRepository` with `findNonTerminalResultIds()` and a transactional `reconcileInterrupted(...)` that sets `status = 'interrupted'`, `error_category = 'interrupted'`, `finished_at`, `revision = revision + 1`, preserving stored text, timings and usage, and recomputes each affected benchmark's aggregate and revision. Implement both in `SqliteBenchmarkRepository`.
-- [ ] Create `application/recover/InterruptedBenchmarksRecoverer.ts`: finds non-terminal results, reconciles them and their aggregates in one commit, idempotent on repeated runs, no provider calls and no invented metrics.
-- [ ] Wire the recoverer inside `createContainer` (after opening the DB, before any request is handled). Document in the module that migrations remain a manual pre-step (`npm run db:migrate`) so the operator ordering is explicit.
-- [ ] Graceful shutdown: register `SIGTERM`/`SIGINT` handling next to the container lifecycle: `AttemptScheduler.stop()` takes no new work, an abort hook in `OpenAiChatCompletionsGateway` cancels active provider requests, terminal state flushes, and the container closes cleanly. Attempts still queued when the process dies become `interrupted` via the recoverer on the next start, never replayed.
-- [ ] Tests:
+- [x] Extend `BenchmarkRepository` with `findNonTerminalResultIds()` and a transactional `reconcileInterrupted(...)` that sets `status = 'interrupted'`, `error_category = 'interrupted'`, `finished_at`, `revision = revision + 1`, preserving stored text, timings and usage, and recomputes each affected benchmark's aggregate and revision. Implement both in `SqliteBenchmarkRepository`.
+- [x] Create `application/recover/InterruptedBenchmarksRecoverer.ts`: finds non-terminal results, reconciles them and their aggregates in one commit, idempotent on repeated runs, no provider calls and no invented metrics.
+- [x] Wire the recoverer inside `createContainer` (after opening the DB, before any request is handled). Document in the module that migrations remain a manual pre-step (`npm run db:migrate`) so the operator ordering is explicit.
+- [x] Graceful shutdown: register `SIGTERM`/`SIGINT` handling next to the container lifecycle: `AttemptScheduler.stop()` takes no new work, an abort hook in `OpenAiChatCompletionsGateway` cancels active provider requests, terminal state flushes, and the container closes cleanly. Attempts still queued when the process dies become `interrupted` via the recoverer on the next start, never replayed.
+- [x] Tests:
   - Recovery integration suite (`tests/contexts/arena/benchmarking/application/recover/*.integration.test.ts`): every non-terminal state becomes `interrupted` with partial text and timings preserved; affected aggregates are recomputed; a second run is a no-op; no provider call is made; a benchmark with one succeeded and one interrupted result becomes `partial_failure`.
   - Shutdown unit tests: new dispatch stops, active work aborts, remaining queue is left for the recoverer.
   - E2E or integration check that restarting the server process against a dirty database marks unfinished attempts `interrupted` and leaves persisted history intact.
-- [ ] Verify the changes in terms of typechecking, linting and tests using the project's verification command (look it up in the AGENTS.md file or the project configuration). Fix issues if any.
+- [x] Verify the changes in terms of typechecking, linting and tests using the project's verification command (look it up in the AGENTS.md file or the project configuration). Fix issues if any.
 - [ ] STOP. Present the changes to the user for review and suggest commit messages (or pull request titles, when the phases are implemented through pull requests). Do NOT proceed to the next phase until the user explicitly asks.
 
 ## Next step
 
-Run `/codely-plan_phase-implement @.agents/plans/2026_12_08-concurrent_comparison/2026_12_08-concurrent_comparison-plan.md` to implement Phase 4.
+All four phases are implemented. Export the conversation and store it as `.agents/plans/2026_12_08-concurrent_comparison/2026_12_08-concurrent_comparison-conversation.md`.
 
-History reopened from real persisted snapshots, thanks to [Codely](https://codely.com) AI tooling. 🗂️ < 📡 < 🏁 < 🐢 💨
+Interrupted work reconciled on the next start, thanks to [Codely](https://codely.com) AI tooling. 🗂️ < 📡 < 🏁 < 🛟 < 🐢 💨

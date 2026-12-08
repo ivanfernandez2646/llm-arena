@@ -10,7 +10,7 @@ import { InvalidBenchmarkOutcome } from './InvalidBenchmarkOutcome';
 import { InvalidBenchmarkTransition } from './InvalidBenchmarkTransition';
 import { Prompt } from './Prompt';
 import { ResultNotInBenchmark } from './ResultNotInBenchmark';
-import { ResultStatus } from './ResultStatus';
+import { ResultStatus, type ResultStatusValue } from './ResultStatus';
 
 export interface BenchmarkPrimitives {
   id: string;
@@ -63,8 +63,21 @@ export class Benchmark extends AggregateRoot<BenchmarkId> {
     );
   }
 
-  static fromPrimitives(primitives: BenchmarkPrimitives): Benchmark {
-    return new Benchmark(
+  static finalStatusFor(resultStatuses: ResultStatusValue[]): BenchmarkStatusValue {
+    const succeeded = resultStatuses.filter((status) => status === 'succeeded');
+    if (succeeded.length === resultStatuses.length) {
+      return 'succeeded';
+    }
+    if (succeeded.length > 0) {
+      return 'partial_failure';
+    }
+    if (resultStatuses.some((status) => status === 'interrupted')) {
+      return 'interrupted';
+    }
+    return 'failed';
+  }
+
+  static fromPrimitives(primitives: BenchmarkPrimitives): Benchmark {    return new Benchmark(
       BenchmarkId.fromValue(primitives.id),
       Prompt.fromValue(primitives.prompt),
       CommonSettings.fromValue(primitives.commonSettings),
@@ -148,17 +161,7 @@ export class Benchmark extends AggregateRoot<BenchmarkId> {
   }
 
   private finalStatusFor(attempts: BenchmarkResult[]): BenchmarkStatus {
-    const succeeded = attempts.filter((result) => result.statusValue === 'succeeded');
-    if (succeeded.length === attempts.length) {
-      return BenchmarkStatus.succeeded();
-    }
-    if (succeeded.length > 0) {
-      return BenchmarkStatus.partialFailure();
-    }
-    if (attempts.some((result) => result.statusValue === 'interrupted')) {
-      return BenchmarkStatus.interrupted();
-    }
-    return BenchmarkStatus.failed();
+    return BenchmarkStatus.fromValue(Benchmark.finalStatusFor(attempts.map((result) => result.statusValue)));
   }
 
   private transition(status: BenchmarkStatus, finishedAt: string): Benchmark {

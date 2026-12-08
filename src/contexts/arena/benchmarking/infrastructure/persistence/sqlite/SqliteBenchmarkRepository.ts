@@ -1,4 +1,5 @@
 import type { Kysely } from 'kysely';
+import { sql } from 'kysely';
 import type { Database } from '../../../../shared/infrastructure/persistence/sqlite/Database';
 import { InvalidResultPersistence } from '../../../domain/InvalidResultPersistence';
 import { CommonSettings } from '../../../domain/CommonSettings';
@@ -6,11 +7,15 @@ import { Benchmark, type BenchmarkPrimitives } from '../../../domain/Benchmark';
 import type { BenchmarkResult, BenchmarkResultPrimitives } from '../../../domain/BenchmarkResult';
 import type { BenchmarkRepository } from '../../../domain/BenchmarkRepository';
 import type { BenchmarkId } from '../../../domain/BenchmarkId';
+import { BenchmarkResultId } from '../../../domain/BenchmarkResultId';
+import type { ResultStatusValue } from '../../../domain/ResultStatus';
 import type { BenchmarkListCriteria } from '../../../domain/BenchmarkListCriteria';
 import type { BenchmarkListPage } from '../../../domain/BenchmarkListPage';
 import type { BenchmarkSummaryPrimitives } from '../../../domain/BenchmarkSummary';
 
 const TERMINAL_RESULT_STATUSES = new Set(['succeeded', 'failed', 'timed_out', 'interrupted']);
+const NON_TERMINAL_RESULT_STATUSES = ['pending', 'running', 'streaming'];
+const INTERRUPTION_MESSAGE = 'The attempt was interrupted before it could finish';
 
 export class SqliteBenchmarkRepository implements BenchmarkRepository {
   constructor(private readonly db: Kysely<Database>) {}
@@ -77,6 +82,73 @@ export class SqliteBenchmarkRepository implements BenchmarkRepository {
       items: rows.map(toSummaryPrimitives),
       totalItems: totalRow?.total_items ?? 0,
     };
+  }
+
+  async findNonTerminalResultIds(): Promise<BenchmarkResultId[]> {
+    const rows = await this.db
+      .selectFrom('benchmark_results')
+      .select(['id'])
+      .where('status', 'in', NON_TERMINAL_RESULT_STATUSES)
+      .orderBy('created_at', 'asc')
+      .orderBy('id', 'asc')
+      .execute();
+    return rows.map((row) => BenchmarkResultId.fromValue(row.id));
+  }
+
+  async reconcileInterrupted(resultIds: BenchmarkResultId[], recoveredAt: string): Promise<void> {
+    if (resultIds.length === 0) {
+      return;
+    }
+    const ids = resultIds.map((resultId) => resultId.value);
+    await this.db.transaction().execute(async (trx) => {
+      await trx
+        .updateTable('benchmark_results')
+        .set({
+          status: 'interrupted',
+          error_category: 'interrupted',
+          error_message: INTERRUPTION_MESSAGE,
+          finished_at: recoveredAt,
+          updated_at: recoveredAt,
+          revision: sql`revision + 1`,
+        })
+        .where('id', 'in', ids)
+        .where('status', 'in', NON_TERMINAL_RESULT_STATUSES)
+        .execute();
+
+      const affectedBenchmarks = await trx
+        .selectFrom('benchmark_results')
+        .select(['benchmark_id'])
+        .where('id', 'in', ids)
+        .where('status', '=', 'interrupted')
+        .where('finished_at', '=', recoveredAt)
+        .groupBy('benchmark_id')
+        .execute();
+
+      for (const { benchmark_id } of affectedBenchmarks) {
+        const benchmarkRow = await trx
+          .selectFrom('benchmarks')
+          .select(['revision'])
+          .where('id', '=', benchmark_id)
+          .executeTakeFirst();
+        if (benchmarkRow === undefined) {
+          continue;
+        }
+        const resultStatuses = await trx
+          .selectFrom('benchmark_results')
+          .select(['status'])
+          .where('benchmark_id', '=', benchmark_id)
+          .execute();
+        const status = Benchmark.finalStatusFor(
+          resultStatuses.map((row) => row.status as ResultStatusValue),
+        );
+        await trx
+          .updateTable('benchmarks')
+          .set({ status, finished_at: recoveredAt, revision: benchmarkRow.revision + 1 })
+          .where('id', '=', benchmark_id)
+          .where('revision', '<', benchmarkRow.revision + 1)
+          .execute();
+      }
+    });
   }
 
   async saveResultCheckpoint(result: BenchmarkResult): Promise<void> {

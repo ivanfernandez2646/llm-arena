@@ -19,9 +19,16 @@ export interface OpenAiChatCompletionsGatewayDependencies {
 
 export class OpenAiChatCompletionsGateway implements ChatCompletionsGateway {
   private readonly environment: Record<string, string | undefined>;
+  private readonly activeControllers = new Set<AbortController>();
 
   constructor(private readonly dependencies: OpenAiChatCompletionsGatewayDependencies) {
     this.environment = dependencies.environment ?? process.env;
+  }
+
+  abortActive(): void {
+    for (const controller of [...this.activeControllers]) {
+      controller.abort();
+    }
   }
 
   async execute(request: ChatCompletionsRequest): Promise<StreamResult> {
@@ -45,6 +52,7 @@ export class OpenAiChatCompletionsGateway implements ChatCompletionsGateway {
     const t0 = clock.monotonicMs();
     const mapped = OpenAiRequestMapper.map(request, secret, this.dependencies.appVersion);
     const controller = new AbortController();
+    this.activeControllers.add(controller);
     const abortTimer = setTimeout(() => controller.abort(), request.timeoutMs);
     let text = '';
     let firstTextAtMs: number | null = null;
@@ -111,6 +119,7 @@ export class OpenAiChatCompletionsGateway implements ChatCompletionsGateway {
       };
     } finally {
       clearTimeout(abortTimer);
+      this.activeControllers.delete(controller);
     }
   }
 
