@@ -83,11 +83,33 @@ export interface BenchmarkResultsTable {
   updated_at: string;
 }
 
+export interface AnalyticsSamplesTable {
+  result_id: string;
+  benchmark_id: string;
+  benchmark_started_at: string;
+  model_id: string | null;
+  provider_id: string | null;
+  provider_name_snapshot: string;
+  model_display_name_snapshot: string;
+  status: string;
+  error_category: string | null;
+  ttft_ms: number | null;
+  total_ms: number | null;
+  generation_tps: string | null;
+  input_tokens: number | null;
+  output_tokens: number | null;
+  estimated_cost_usd: string | null;
+  cost_state: string;
+  source_revision: number;
+  projected_at: string;
+}
+
 export interface Database {
   providers: ProvidersTable;
   models: ModelsTable;
   model_prices: ModelPricesTable;
   benchmarks: BenchmarksTable;
   benchmark_results: BenchmarkResultsTable;
+  analytics_samples: AnalyticsSamplesTable;
   kysely_migration: KyselyMigrationTable;
 }

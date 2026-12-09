@@ -55,7 +55,7 @@ Creates `analytics_samples` exactly as specified in [persistence.md](../persiste
 
 `analytics` writes its projection in two ways:
 
-1. **Live:** `application/project/ResultSampleProjector.ts` implements `DomainEventSubscriber<BenchmarkResultCompletedDomainEvent>` and upserts one sample per terminal event.
+1. **Live:** `application/project/ResultSampleProjector.ts` implements the shared non-generic `DomainEventSubscriber`, narrows the `BenchmarkResultCompletedDomainEvent` payload internally and upserts one sample per terminal event.
 2. **Reconciliation:** `application/rebuild/AnalyticsProjectionRebuilder.ts` runs at startup, after interrupted results have been recovered, calls `TerminalBenchmarkSamplesFinder` and upserts every terminal sample. Running it twice is a no-op.
 
 Rules:

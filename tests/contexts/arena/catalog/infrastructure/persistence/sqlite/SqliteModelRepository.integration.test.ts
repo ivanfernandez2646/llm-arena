@@ -218,9 +218,10 @@ describe('migration 0002_create_models', () => {
         '0003_create_model_prices',
         '0004_create_benchmarks',
         '0005_create_benchmark_results',
+        '0006_create_analytics_samples',
       ]);
       const executed = await fresh.selectFrom('kysely_migration').select('name').execute();
-      expect(executed).toHaveLength(5);
+      expect(executed).toHaveLength(6);
     } finally {
       await fresh.destroy();
     }

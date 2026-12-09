@@ -27,6 +27,9 @@ import type { EventBus } from '../contexts/arena/shared/domain/eventBus/EventBus
 import type { Clock } from '../contexts/arena/shared/domain/Clock';
 import type { UuidGenerator } from '../contexts/arena/shared/domain/UuidGenerator';
 import { SqliteBenchmarkRepository } from '../contexts/arena/benchmarking/infrastructure/persistence/sqlite/SqliteBenchmarkRepository';
+import { SqliteAnalyticsSampleRepository } from '../contexts/arena/analytics/infrastructure/persistence/sqlite/SqliteAnalyticsSampleRepository';
+import { ResultSampleProjector } from '../contexts/arena/analytics/application/project/ResultSampleProjector';
+import { ModelAggregatesSearcher } from '../contexts/arena/analytics/application/search/ModelAggregatesSearcher';
 import { OpenAiChatCompletionsGateway } from '../contexts/arena/benchmarking/infrastructure/gateway/openai/OpenAiChatCompletionsGateway';
 import { BenchmarkProgressLogger } from '../contexts/arena/benchmarking/infrastructure/logging/BenchmarkProgressLogger';
 import { SseHub } from '../contexts/arena/benchmarking/infrastructure/eventBus/SseHub';
@@ -61,6 +64,8 @@ export interface Container {
   priceVersionsFinder: PriceVersionsFinder;
   applicablePriceFinder: ApplicablePriceFinder;
   benchmarkRepository: SqliteBenchmarkRepository;
+  analyticsSampleRepository: SqliteAnalyticsSampleRepository;
+  modelAggregatesSearcher: ModelAggregatesSearcher;
   chatCompletionsGateway: OpenAiChatCompletionsGateway;
   attemptRunner: AttemptRunner;
   attemptScheduler: AttemptScheduler;
@@ -94,6 +99,7 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
   const modelRepository = new SqliteModelRepository(db);
   const priceVersionRepository = new SqlitePriceVersionRepository(db);
   const benchmarkRepository = new SqliteBenchmarkRepository(db);
+  const analyticsSampleRepository = new SqliteAnalyticsSampleRepository(db);
 
   // Operator ordering is explicit: migrations stay a manual pre-step (npm run db:migrate),
   // then startup recovery reconciles non-terminal work before any request is handled.
@@ -143,6 +149,7 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
   const ssePublisher = new SsePublisher({ hub: sseHub });
   eventBus.subscribe(ssePublisher);
   eventBus.subscribe(new BenchmarkProgressLogger());
+  eventBus.subscribe(new ResultSampleProjector({ repository: analyticsSampleRepository, clock }));
 
   return {
     config,
@@ -174,6 +181,8 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
     priceVersionsFinder: new PriceVersionsFinder(priceVersionRepository),
     applicablePriceFinder: new ApplicablePriceFinder(priceVersionRepository),
     benchmarkRepository,
+    analyticsSampleRepository,
+    modelAggregatesSearcher: new ModelAggregatesSearcher(analyticsSampleRepository),
     chatCompletionsGateway,
     attemptRunner,
     attemptScheduler,

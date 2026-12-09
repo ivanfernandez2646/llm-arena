@@ -48,7 +48,7 @@ async function migrationCount(): Promise<number> {
 }
 
 describe('migrations', () => {
-  it('migrates a clean temporary file to 0001-0005 and records all five', async () => {
+  it('migrates a clean temporary file to 0001-0006 and records all six', async () => {
     const { error, results } = await createMigrator(db).migrateToLatest();
 
     expect(error).toBeUndefined();
@@ -58,8 +58,9 @@ describe('migrations', () => {
       '0003_create_model_prices',
       '0004_create_benchmarks',
       '0005_create_benchmark_results',
+      '0006_create_analytics_samples',
     ]);
-    expect(await migrationCount()).toBe(5);
+    expect(await migrationCount()).toBe(6);
   });
 
   it('running migrateToLatest twice is a no-op and does not re-run the migration', async () => {
@@ -69,7 +70,7 @@ describe('migrations', () => {
     const { error, results } = await migrator.migrateToLatest();
     expect(error).toBeUndefined();
     expect(results).toEqual([]);
-    expect(await migrationCount()).toBe(5);
+    expect(await migrationCount()).toBe(6);
   });
 
   it('down then up restores an empty providers table', async () => {
@@ -92,6 +93,10 @@ describe('migrations', () => {
 
     const downResults = await migrator.migrateDown();
     expect(downResults.error).toBeUndefined();
+    expect(await migrationCount()).toBe(5);
+
+    const downAnalytics = await migrator.migrateDown();
+    expect(downAnalytics.error).toBeUndefined();
     expect(await migrationCount()).toBe(4);
 
     const downBenchmarks = await migrator.migrateDown();
