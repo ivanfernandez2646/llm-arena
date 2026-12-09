@@ -17,8 +17,8 @@ implemented_by:
     version: "5.3"
     reasoning_effort: "high"
 
-last_implementation_at: "2026-12-09T10:09:51Z"
-has_completed_all_phases: "false"
+last_implementation_at: "2026-12-09T10:46:19Z"
+has_completed_all_phases: "true"
 ---
 
 # Analytics read model plan (spec 006)
@@ -122,20 +122,20 @@ Public contracts created or modified in this phase:
 
 To-do actions:
 
-- [ ] Add `fetchAnalyticsModels` and its resource mapper to [client.ts](../../../src/ui/api/client.ts), mapping `AnalyticsModelAggregateResource` for the screen (decimal costs stay strings, null stays null).
-- [ ] Rework [AnalyticsApp.tsx](../../../src/ui/screens/analytics/AnalyticsApp.tsx) to fetch `GET /api/analytics/models` with SWR following the `HistoryApp` pattern, and remove the mock data flow from the analytics screen: no `mockCatalog`, no `buildHistory`, and no client-side aggregation (delete the analytics usage of `analyticsAggregates.ts` and the nearest-rank `percentile` from the analytics path; the server is authoritative).
-- [ ] Derive provider and model filter options from an initial unfiltered aggregates fetch (distinct providers and models present in the response, with their historical labels, so deactivated models stay visible). Changing the provider limits model options but keeps the applied model filter visible until the user confirms the change (no silent discard).
-- [ ] Convert date-only input to explicit UTC day boundaries before calling the API: `from` becomes the inclusive start of the day and `to` the exclusive start of the next day; show a clear error state when the range is inverted.
-- [ ] Rework [AnalyticsScreen.tsx](../../../src/ui/screens/analytics/AnalyticsScreen.tsx) into an accessible table per frontend.md §5 and §8: one row per model with attempts, successes, failures, success/error rate, timeout and rate-limit counts, mean/p50/p95 for TTFT, total time and generation tokens/s, token totals with missing counts, known cost total, mean known cost per successful result and unavailable-cost count; every aggregate shows its sample count; percentiles on small samples are labelled descriptive, not statistically robust; `null` renders the explicit unavailable marker (the existing `PENDING_VALUE` dash), never `0`; tables scroll inside their container with no page-level horizontal scroll; keyboard navigation works.
-- [ ] Implement the shared states with distinct copy and a recovery action: initial loading, error with a retry of the UI request, empty results, no successful results, no prices, and invalid date range.
-- [ ] Format costs from decimal strings with a `formatUsdRate`-style helper (never parse through `Number`), keep units visible next to every metric, and make token counts locale-aware.
-- [ ] Update `tests/http/analyticsPage.e2e.test.ts` to assert the real page content (headings, filter labels, table headers) instead of the current mock assertions.
-- [ ] Add UI extracted-logic unit tests: provider change limiting model options without dropping an applied model filter, date-range validation with UTC day boundaries, and the null-not-zero rendering helpers.
-- [ ] Verify the changes in terms of typechecking, linting and tests using the project's verification command (look it up in the AGENTS.md file or the project configuration). Fix issues if any.
-- [ ] STOP. Present the changes to the user for review and suggest commit messages (or pull request titles, when the phases are implemented through pull requests). Do NOT proceed to the next phase until the user explicitly asks.
+- [x] Add `fetchAnalyticsModels` and its resource mapper to [client.ts](../../../src/ui/api/client.ts), mapping `AnalyticsModelAggregateResource` for the screen (decimal costs stay strings, null stays null).
+- [x] Rework [AnalyticsApp.tsx](../../../src/ui/screens/analytics/AnalyticsApp.tsx) to fetch `GET /api/analytics/models` with SWR following the `HistoryApp` pattern, and remove the mock data flow from the analytics screen: no `mockCatalog`, no `buildHistory`, and no client-side aggregation (delete the analytics usage of `analyticsAggregates.ts` and the nearest-rank `percentile` from the analytics path; the server is authoritative).
+- [x] Derive provider and model filter options from an initial unfiltered aggregates fetch (distinct providers and models present in the response, with their historical labels, so deactivated models stay visible). Changing the provider limits model options but keeps the applied model filter visible until the user confirms the change (no silent discard).
+- [x] Convert date-only input to explicit UTC day boundaries before calling the API: `from` becomes the inclusive start of the day and `to` the exclusive start of the next day; show a clear error state when the range is inverted.
+- [x] Rework [AnalyticsScreen.tsx](../../../src/ui/screens/analytics/AnalyticsScreen.tsx) into an accessible table per frontend.md §5 and §8: one row per model with attempts, successes, failures, success/error rate, timeout and rate-limit counts, mean/p50/p95 for TTFT, total time and generation tokens/s, token totals with missing counts, known cost total, mean known cost per successful result and unavailable-cost count; every aggregate shows its sample count; percentiles on small samples are labelled descriptive, not statistically robust; `null` renders the explicit unavailable marker (the existing `PENDING_VALUE` dash), never `0`; tables scroll inside their container with no page-level horizontal scroll; keyboard navigation works.
+- [x] Implement the shared states with distinct copy and a recovery action: initial loading, error with a retry of the UI request, empty results, no successful results, no prices, and invalid date range.
+- [x] Format costs from decimal strings with a `formatUsdRate`-style helper (never parse through `Number`), keep units visible next to every metric, and make token counts locale-aware.
+- [x] Update `tests/http/analyticsPage.e2e.test.ts` to assert the real page content (headings, filter labels, table headers) instead of the current mock assertions.
+- [x] Add UI extracted-logic unit tests: provider change limiting model options without dropping an applied model filter, date-range validation with UTC day boundaries, and the null-not-zero rendering helpers.
+- [x] Verify the changes in terms of typechecking, linting and tests using the project's verification command (look it up in the AGENTS.md file or the project configuration). Fix issues if any.
+- [x] STOP. Present the changes to the user for review and suggest commit messages (or pull request titles, when the phases are implemented through pull requests). Do NOT proceed to the next phase until the user explicitly asks.
 
 ## Next step
 
-Complete Phase 3 (real `/analytics` UI) next.
+All phases are complete: live projection, startup reconciliation and the real `/analytics` UI are in place.
 
-Aggregates worth trusting, projected by 🐢 💨 📊 ♻️ (Turbotuga™ reconciles history on every restart, [Codely](https://codely.com)'s mascot)
+Aggregates worth trusting, projected by 🐢 💨 📊 ♻️ 🏁 (Turbotuga™ delivers the full read model, [Codely](https://codely.com)'s mascot)

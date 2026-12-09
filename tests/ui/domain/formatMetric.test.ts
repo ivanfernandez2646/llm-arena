@@ -5,6 +5,7 @@ import {
   formatPercent,
   formatTokensPerSecond,
   formatUsd,
+  formatUsdFromDecimal,
   PENDING_VALUE,
 } from '../../../src/ui/domain/formatMetric';
 
@@ -12,6 +13,7 @@ describe('metric formatting', () => {
   it('renders unknown values as a dash, never as zero', () => {
     expect(formatMilliseconds(null)).toBe(PENDING_VALUE);
     expect(formatUsd(null)).toBe(PENDING_VALUE);
+    expect(formatUsdFromDecimal(null)).toBe(PENDING_VALUE);
     expect(formatTokensPerSecond(null)).toBe(PENDING_VALUE);
     expect(formatCount(null)).toBe(PENDING_VALUE);
     expect(formatPercent(null)).toBe(PENDING_VALUE);
@@ -39,5 +41,15 @@ describe('metric formatting', () => {
     expect(formatUsd(0.001)).toBe('$0.001000');
     expect(formatUsd(0.0123)).toBe('$0.0123');
     expect(formatUsd(1.5)).toBe('$1.5000');
+  });
+
+  it('formats canonical decimal cost strings without parsing them as numbers', () => {
+    expect(formatUsdFromDecimal('0')).toBe('$0');
+    expect(formatUsdFromDecimal('0.000')).toBe('$0');
+    expect(formatUsdFromDecimal('0.0000795')).toBe('$0.000079');
+    expect(formatUsdFromDecimal('0.003')).toBe('$0.003000');
+    expect(formatUsdFromDecimal('0.0123')).toBe('$0.0123');
+    expect(formatUsdFromDecimal('1.5')).toBe('$1.5000');
+    expect(formatUsdFromDecimal('2')).toBe('$2.0000');
   });
 });

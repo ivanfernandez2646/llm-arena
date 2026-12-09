@@ -6,6 +6,7 @@ interface PanelProps {
   interactive?: boolean;
   className?: string;
   children: ReactNode;
+  role?: string;
   'aria-labelledby'?: string;
 }
 

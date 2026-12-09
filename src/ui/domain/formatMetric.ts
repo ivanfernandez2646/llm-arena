@@ -13,6 +13,17 @@ export function formatUsd(value: number | null): string {
   return `$${value < 0.01 ? value.toFixed(6) : value.toFixed(4)}`;
 }
 
+/** Formats a canonical decimal cost string without ever routing the value through Number. */
+export function formatUsdFromDecimal(value: string | null): string {
+  if (value === null) return PENDING_VALUE;
+  if (/^0+(\.0*)?$/.test(value)) return '$0';
+  const [whole, fraction = ''] = value.split('.');
+  const padded = fraction.padEnd(4, '0');
+  const leadingZeros = padded.match(/^0*/)?.[0].length ?? 0;
+  const precision = whole === '0' && leadingZeros >= 2 ? 6 : 4;
+  return `$${whole}.${padded.padEnd(precision, '0').slice(0, precision)}`;
+}
+
 export function formatTokensPerSecond(value: number | null): string {
   if (value === null) return PENDING_VALUE;
   return `${value.toFixed(1)} tok/s`;
@@ -20,7 +31,7 @@ export function formatTokensPerSecond(value: number | null): string {
 
 export function formatCount(value: number | null): string {
   if (value === null) return PENDING_VALUE;
-  return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return new Intl.NumberFormat().format(value);
 }
 
 export function formatPercent(value: number | null): string {
