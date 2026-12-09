@@ -27,8 +27,11 @@ import type { EventBus } from '../contexts/arena/shared/domain/eventBus/EventBus
 import type { Clock } from '../contexts/arena/shared/domain/Clock';
 import type { UuidGenerator } from '../contexts/arena/shared/domain/UuidGenerator';
 import { SqliteBenchmarkRepository } from '../contexts/arena/benchmarking/infrastructure/persistence/sqlite/SqliteBenchmarkRepository';
+import { SqliteTerminalBenchmarkSampleQuery } from '../contexts/arena/benchmarking/infrastructure/persistence/sqlite/SqliteTerminalBenchmarkSampleQuery';
+import { TerminalBenchmarkSamplesFinder } from '../contexts/arena/benchmarking/application/find/TerminalBenchmarkSamplesFinder';
 import { SqliteAnalyticsSampleRepository } from '../contexts/arena/analytics/infrastructure/persistence/sqlite/SqliteAnalyticsSampleRepository';
 import { ResultSampleProjector } from '../contexts/arena/analytics/application/project/ResultSampleProjector';
+import { AnalyticsProjectionRebuilder } from '../contexts/arena/analytics/application/rebuild/AnalyticsProjectionRebuilder';
 import { ModelAggregatesSearcher } from '../contexts/arena/analytics/application/search/ModelAggregatesSearcher';
 import { OpenAiChatCompletionsGateway } from '../contexts/arena/benchmarking/infrastructure/gateway/openai/OpenAiChatCompletionsGateway';
 import { BenchmarkProgressLogger } from '../contexts/arena/benchmarking/infrastructure/logging/BenchmarkProgressLogger';
@@ -76,6 +79,8 @@ export interface Container {
   benchmarkFinder: BenchmarkFinder;
   benchmarkLister: BenchmarkLister;
   interruptedBenchmarksRecoverer: InterruptedBenchmarksRecoverer;
+  terminalBenchmarkSamplesFinder: TerminalBenchmarkSamplesFinder;
+  analyticsProjectionRebuilder: AnalyticsProjectionRebuilder;
   credentialConfigured(apiKeyEnv: string): boolean;
   close(): Promise<void>;
 }
@@ -105,6 +110,13 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
   // then startup recovery reconciles non-terminal work before any request is handled.
   const interruptedBenchmarksRecoverer = new InterruptedBenchmarksRecoverer(benchmarkRepository, clock);
   await interruptedBenchmarksRecoverer.execute();
+  const terminalBenchmarkSamplesFinder = new TerminalBenchmarkSamplesFinder(new SqliteTerminalBenchmarkSampleQuery(db));
+  const analyticsProjectionRebuilder = new AnalyticsProjectionRebuilder({
+    finder: terminalBenchmarkSamplesFinder,
+    repository: analyticsSampleRepository,
+    clock,
+  });
+  await analyticsProjectionRebuilder.execute();
 
   const credentialConfigured = (apiKeyEnv: string): boolean => {
     const value = environment[apiKeyEnv];
@@ -202,6 +214,8 @@ export async function createContainer(dependencies: ContainerDependencies = {}):
     benchmarkFinder: new BenchmarkFinder(benchmarkRepository),
     benchmarkLister: new BenchmarkLister(benchmarkRepository),
     interruptedBenchmarksRecoverer,
+    terminalBenchmarkSamplesFinder,
+    analyticsProjectionRebuilder,
     credentialConfigured,
     close: async () => {
       await db.destroy();

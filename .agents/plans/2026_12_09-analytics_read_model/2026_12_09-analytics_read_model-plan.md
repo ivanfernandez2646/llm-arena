@@ -17,7 +17,7 @@ implemented_by:
     version: "5.3"
     reasoning_effort: "high"
 
-last_implementation_at: "2026-12-09T09:41:19Z"
+last_implementation_at: "2026-12-09T10:09:51Z"
 has_completed_all_phases: "false"
 ---
 
@@ -99,15 +99,15 @@ Public contracts created in this phase:
 
 To-do actions:
 
-- [ ] Define the `TerminalBenchmarkSampleQuery` port in `src/contexts/arena/benchmarking/domain/` and the `TerminalBenchmarkSample` type with exactly the fields the projection needs (result id, benchmark id, benchmark started at, model id, provider id derived from `models.provider_id` via `model_id`, both name snapshots, status, error category, metrics, usage, estimated cost string and state, revision). No response text, no credentials, no raw payloads.
-- [ ] Implement `SqliteTerminalBenchmarkSampleQuery` in `src/contexts/arena/benchmarking/infrastructure/persistence/sqlite/`: selects terminal results (`succeeded`, `failed`, `timed_out`, `interrupted`) left-joining `models` for `provider_id`, with deterministic ordering (e.g. `created_at, id`).
-- [ ] Implement `TerminalBenchmarkSamplesFinder` in `src/contexts/arena/benchmarking/application/find/` calling the query port.
-- [ ] Implement `AnalyticsProjectionRebuilder` in `src/contexts/arena/analytics/application/rebuild/`: calls the finder, maps samples, `upsertMany` (revision guard makes a second run a no-op), logs progress, and never fails container creation.
-- [ ] Wire the rebuilder in [container.ts](../../../src/composition/container.ts) immediately after `InterruptedBenchmarksRecoverer.execute()`, so recovered interrupted results are projected on the same startup pass. The container is lazy, so reconciliation happens on the first request, exactly like recovery today; keep this consistent with the risk already noted in spec 006 §8.
-- [ ] Add reconciliation integration tests `tests/contexts/arena/analytics/application/rebuild/*.integration.test.ts`: missing samples are inserted from the benchmarking query; existing samples are updated only by a newer revision; running reconciliation twice leaves the same row count; interrupted results recovered at startup appear in the projection; a sample with a null model reference is retained in overall counts.
-- [ ] Add a unit test for `TerminalBenchmarkSamplesFinder` with a mocked query port.
-- [ ] Verify the changes in terms of typechecking, linting and tests using the project's verification command (look it up in the AGENTS.md file or the project configuration). Fix issues if any.
-- [ ] STOP. Present the changes to the user for review and suggest commit messages (or pull request titles, when the phases are implemented through pull requests). Do NOT proceed to the next phase until the user explicitly asks.
+- [x] Define the `TerminalBenchmarkSampleQuery` port in `src/contexts/arena/benchmarking/domain/` and the `TerminalBenchmarkSample` type with exactly the fields the projection needs (result id, benchmark id, benchmark started at, model id, provider id derived from `models.provider_id` via `model_id`, both name snapshots, status, error category, metrics, usage, estimated cost string and state, revision). No response text, no credentials, no raw payloads.
+- [x] Implement `SqliteTerminalBenchmarkSampleQuery` in `src/contexts/arena/benchmarking/infrastructure/persistence/sqlite/`: selects terminal results (`succeeded`, `failed`, `timed_out`, `interrupted`) left-joining `models` for `provider_id`, with deterministic ordering (e.g. `created_at, id`).
+- [x] Implement `TerminalBenchmarkSamplesFinder` in `src/contexts/arena/benchmarking/application/find/` calling the query port.
+- [x] Implement `AnalyticsProjectionRebuilder` in `src/contexts/arena/analytics/application/rebuild/`: calls the finder, maps samples, `upsertMany` (revision guard makes a second run a no-op), logs progress, and never fails container creation.
+- [x] Wire the rebuilder in [container.ts](../../../src/composition/container.ts) immediately after `InterruptedBenchmarksRecoverer.execute()`, so recovered interrupted results are projected on the same startup pass. The container is lazy, so reconciliation happens on the first request, exactly like recovery today; keep this consistent with the risk already noted in spec 006 §8.
+- [x] Add reconciliation integration tests `tests/contexts/arena/analytics/application/rebuild/*.integration.test.ts`: missing samples are inserted from the benchmarking query; existing samples are updated only by a newer revision; running reconciliation twice leaves the same row count; interrupted results recovered at startup appear in the projection; a sample with a null model reference is retained in overall counts.
+- [x] Add a unit test for `TerminalBenchmarkSamplesFinder` with a mocked query port.
+- [x] Verify the changes in terms of typechecking, linting and tests using the project's verification command (look it up in the AGENTS.md file or the project configuration). Fix issues if any.
+- [x] STOP. Present the changes to the user for review and suggest commit messages (or pull request titles, when the phases are implemented through pull requests). Do NOT proceed to the next phase until the user explicitly asks.
 
 ### Phase 3: Real /analytics UI
 
@@ -136,6 +136,6 @@ To-do actions:
 
 ## Next step
 
-Complete Phase 2 (startup reconciliation) next, then Phase 3 (real `/analytics` UI).
+Complete Phase 3 (real `/analytics` UI) next.
 
-Aggregates worth trusting, projected by 🐢 💨 📊 (Turbotuga™ reads the projections, [Codely](https://codely.com)'s mascot)
+Aggregates worth trusting, projected by 🐢 💨 📊 ♻️ (Turbotuga™ reconciles history on every restart, [Codely](https://codely.com)'s mascot)

@@ -181,18 +181,23 @@ afterAll(async () => {
 
 describe('GET /api/analytics/models', () => {
   it('returns normalized filters, overall counts and one aggregate per model in deterministic order', async () => {
-    const response = await getModels();
+    const response = await getModels('?from=2026-12-01T00:00:00.000Z&to=2026-12-04T00:00:00.000Z');
     expect(response.status).toBe(200);
     const body = (await response.json()) as AnalyticsModelsResource;
 
-    expect(body.filters).toEqual({ from: null, to: null, providerId: null, modelId: null });
+    expect(body.filters).toEqual({
+      from: '2026-12-01T00:00:00.000Z',
+      to: '2026-12-04T00:00:00.000Z',
+      providerId: null,
+      modelId: null,
+    });
     expect(body.overall).toEqual({ attempts: 6, results: 6 });
     expect(body.models.map((model) => model.modelDisplayName)).toEqual(['Alpha Model', 'Beta Model', 'Gamma Model']);
     expect(body.models.map((model) => model.modelId)).toEqual([MODEL_ALPHA, MODEL_BETA, MODEL_GAMMA]);
   });
 
   it('matches the hand-calculated reliability, performance, usage and cost aggregates', async () => {
-    const body = (await (await getModels()).json()) as AnalyticsModelsResource;
+    const body = (await (await getModels('?from=2026-12-01T00:00:00.000Z&to=2026-12-04T00:00:00.000Z')).json()) as AnalyticsModelsResource;
     const alpha = body.models.find((model) => model.modelId === MODEL_ALPHA);
     expect(alpha).toBeDefined();
 
@@ -258,7 +263,7 @@ describe('GET /api/analytics/models', () => {
   });
 
   it('returns reliability data and null performance for a model without successful results', async () => {
-    const body = (await (await getModels()).json()) as AnalyticsModelsResource;
+    const body = (await (await getModels('?from=2026-12-01T00:00:00.000Z&to=2026-12-04T00:00:00.000Z')).json()) as AnalyticsModelsResource;
     const gamma = body.models.find((model) => model.modelId === MODEL_GAMMA);
 
     expect(gamma?.reliability.attempts).toBe(2);
@@ -271,7 +276,7 @@ describe('GET /api/analytics/models', () => {
   });
 
   it('returns null metric values, not zeros, when nothing was measured', async () => {
-    const body = (await (await getModels()).json()) as AnalyticsModelsResource;
+    const body = (await (await getModels('?from=2026-12-01T00:00:00.000Z&to=2026-12-04T00:00:00.000Z')).json()) as AnalyticsModelsResource;
     const beta = body.models.find((model) => model.modelId === MODEL_BETA);
 
     expect(beta?.performance?.ttft).toEqual({
@@ -306,7 +311,7 @@ describe('GET /api/analytics/models', () => {
     expect(singleDay.models[0]?.reliability.attempts).toBe(1);
     expect(singleDay.models[0]?.reliability.successes).toBe(1);
 
-    const fromSecondDay = (await (await getModels('?from=2026-12-02T00:00:00.000Z')).json()) as AnalyticsModelsResource;
+    const fromSecondDay = (await (await getModels('?from=2026-12-02T00:00:00.000Z&to=2026-12-04T00:00:00.000Z')).json()) as AnalyticsModelsResource;
     expect(fromSecondDay.overall.attempts).toBe(5);
     expect(fromSecondDay.models.find((model) => model.modelId === MODEL_ALPHA)?.reliability.attempts).toBe(2);
   });
